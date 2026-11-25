@@ -26,6 +26,7 @@ import { offerNativeValidationConfirmationAtom } from '../data-validation/advanc
 import type { RustWorkbookCommands, RustWorkbookConnection } from '../rust-workbook/commands'
 import type { ProjectionSnapshot } from '../projection'
 import { clipboardErrorMessage } from './error-messages'
+import { beginSystemCopySource, clearSystemCopySourceAtom } from './system-copy-source'
 
 export { clipboardErrorMessage }
 
@@ -78,7 +79,12 @@ export const runSystemClipboardAtom = atom(
     const selection = get(selectionSnapshotAtom)
     const selectionAuthority = get(selectionAuthorityWitnessAtom)
     if (!sheet || !connection || selection.selection.sheetId !== sheet.id) return false
+    const ranges = input.operation === 'copy' || input.operation === 'cut' ? get(selectionRangesAtom) : []
+    const blocks = ranges.length > 1 ? ranges : undefined
     set(feedbackAtom, { busy: true, error: false, message: `${input.operation}…` })
+    const finishCopy = input.operation === 'copy' || input.operation === 'copy-as'
+      ? beginSystemCopySource(get, set, { sheetId: sheet.id, ranges: blocks ?? [selection.range] })
+      : undefined
     try {
       if (input.operation === 'copy-as') {
         if (
@@ -98,6 +104,7 @@ export const runSystemClipboardAtom = atom(
         // 与普通复制一样同步启动浏览器写入；不刷新屏幕投影，也不改变剪切快照。
         const written = new Promise<void>((resolve) => resolve(input.write(exported)))
         const [data] = await Promise.all([exported, written])
+        finishCopy?.(true)
         set(feedbackAtom, {
           busy: false,
           error: false,
@@ -119,7 +126,7 @@ export const runSystemClipboardAtom = atom(
           sheetId: sheet.id,
           range: selection.range,
           // 多块选区交给 Rust 判定同列/同行；剪切会被明确拒绝。
-          ...(get(selectionRangesAtom).length > 1 ? { blocks: get(selectionRangesAtom) } : {}),
+          ...(blocks ? { blocks } : {}),
           cut: input.operation === 'cut',
         })
         // 浏览器写入与 Rust 响应一起结算，即使权限同步失败也接住 RPC 拒绝。
@@ -132,6 +139,8 @@ export const runSystemClipboardAtom = atom(
           token: data.token, commit: writeResult.status === 'fulfilled',
         })
         if (writeResult.status === 'rejected') throw writeResult.reason
+        if (input.operation === 'cut') set(clearSystemCopySourceAtom)
+        else finishCopy?.(true)
         set(feedbackAtom, {
           busy: false,
           error: false,
@@ -198,6 +207,7 @@ export const runSystemClipboardAtom = atom(
       }
       return await set(resumeValidatedPasteAtom, { connection, witness, payload })
     } catch (error) {
+      finishCopy?.(false)
       set(feedbackAtom, { busy: false, error: true, message: clipboardErrorMessage(error) })
       return false
     }
@@ -255,6 +265,7 @@ export const resumeValidatedPasteAtom = atom(null, async (get, set, input: {
         })
       }
       set(applyVisibleProjectionAtom, { witness, request: projection, result: result.projection })
+      if (!request.painter) set(clearSystemCopySourceAtom)
       set(feedbackAtom, { busy: false, error: false, message: request.painter ? '' : 'Pasted cells.' })
       return true
     } catch (error) {

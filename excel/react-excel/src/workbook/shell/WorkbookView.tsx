@@ -21,6 +21,7 @@ import { LockedCellDialog } from '../protection/LockedCellDialog'
 import { PluginPanels } from '../../plugin/PluginMounts'
 import { useIsServerRender } from '../../page/use-is-server-render'
 import { useWorkbookUiOptions } from '../../page/workbook-ui-options'
+import { useDismissCopyHighlight } from '../clipboard/use-dismiss-copy-highlight'
 
 function WorkbookClientView() {
   const { i18n } = useLingui()
@@ -31,8 +32,10 @@ function WorkbookClientView() {
   const selectSpecialKey = useSelectSpecialKeys()
   const ui = useWorkbookUiOptions()
   const showFormulaBar = useAtomValue(viewportShowFormulaBarAtom) && ui.formulaBar !== false
+  const workbookRef = useDismissCopyHighlight()
   return (
     <div
+      ref={workbookRef}
       className="einfach-spreadsheet workbook"
       lang={i18n.locale}
       data-runtime-state="ready"

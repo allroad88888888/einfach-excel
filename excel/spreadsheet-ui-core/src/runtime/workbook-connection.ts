@@ -1,4 +1,5 @@
 import { atom, type Atom } from '@einfach/core'
+import { clearSystemCopySourceAtom } from '../clipboard/system-copy-source'
 import type { RustWorkbookConnection } from '../rust-workbook'
 import { bindHostConnection } from '../host/binding'
 import { drawingSuspensionAtom } from '../host/drawing-state'
@@ -18,6 +19,7 @@ export const setRustWorkbookConnectionAtom = atom(
   (get, set, connection: RustWorkbookConnection | null): void => {
     if (get(rustWorkbookConnectionBackingAtom) === connection) return
     set(drawingSuspensionAtom, null)
+    set(clearSystemCopySourceAtom)
     set(rustWorkbookConnectionBackingAtom, connection)
     bindHostConnection(get, set, connection,
       () => get(rustWorkbookConnectionBackingAtom) === connection)

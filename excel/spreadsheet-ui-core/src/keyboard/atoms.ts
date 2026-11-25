@@ -1,4 +1,5 @@
 import { atom } from '@einfach/core'
+import { clearSystemCopySourceAtom } from '../clipboard/system-copy-source'
 import { projectionSnapshotBackingAtom } from '../projection/state'
 import { mergeRangeAt } from '../shared/merge'
 import {
@@ -40,6 +41,7 @@ export const dispatchKeyboardInputAtom = atom(
     if (get(keyboardModeAtom) === 'navigation' && !input.isComposing && input.key === 'Escape') {
       set(cancelPointerAtom)
       set(resetAppendPointerAtom)
+      set(clearSystemCopySourceAtom)
     }
     const result = get(projectionSnapshotBackingAtom).result
     const mergedRanges =

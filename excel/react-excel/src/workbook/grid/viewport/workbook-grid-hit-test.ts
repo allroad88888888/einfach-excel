@@ -30,12 +30,14 @@ interface WorkbookViewportPoint {
 export function workbookCellAt(
   event: ReactPointerEvent<HTMLElement> | ReactMouseEvent<HTMLElement>,
 ): CellCoord | null {
-  const eventCell =
-    event.target instanceof Element ? event.target.closest<HTMLElement>('[data-cell]') : null
   const target = event.target instanceof Element ? event.target : null
-  return cellCoordinate(eventCell) ??
-    canvasCellAt(target, event.clientX, event.clientY) ??
+  return workbookCellAtElement(target, event.clientX, event.clientY) ??
     workbookCellAtPoint(event.clientX, event.clientY)
+}
+
+export function workbookCellAtElement(target: Element | null, clientX: number, clientY: number) {
+  return cellCoordinate(target?.closest<HTMLElement>('[data-cell]')) ??
+    canvasCellAt(target, clientX, clientY)
 }
 
 /** Resolves viewport coordinates after the grid has moved beneath a captured pointer. */

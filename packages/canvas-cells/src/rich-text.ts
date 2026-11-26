@@ -58,7 +58,7 @@ export function paintRichText(
       ctx.clip()
     }
     ctx.beginPath()
-    ctx.rect(left, bounds.y + 3, width, height)
+    ctx.rect(left, bounds.y, width, bounds.height)
     ctx.clip()
     const glyphs: Glyph[] = []
     for (const run of cell.richText ?? []) {

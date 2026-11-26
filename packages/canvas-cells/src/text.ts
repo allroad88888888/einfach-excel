@@ -55,7 +55,7 @@ export function paintText(
   try {
     if (clip) { ctx.beginPath(); ctx.rect(clip.x, clip.y, clip.width, clip.height); ctx.clip() }
     ctx.beginPath()
-    ctx.rect(bounds.x + 7 + indent, bounds.y + 3, width, height)
+    ctx.rect(bounds.x + 7 + indent, bounds.y, width, bounds.height)
     ctx.clip()
     ctx.font = font(fontSize)
     ctx.fillStyle = hyperlink ? theme.selection : theme.foreground

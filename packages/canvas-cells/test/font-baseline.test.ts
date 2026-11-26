@@ -17,7 +17,7 @@ function draw(baseline: FontBaseline, richText?: DisplayCell['richText']) {
   context.fillText.mockImplementation((text: string, x: number, y: number) => {
     painted.push({ text, x, y, font: ctx.font, baseline: ctx.textBaseline })
   })
-  const cell: DisplayCell = { row: 0, col: 0, displayValue: '$12', valueKind: 'text',
+  const cell: DisplayCell = { row: 0, col: 0, displayValue: '$12', valueKind: 'string',
     format: { fontSize: 20, fontBaseline: baseline }, richText,
     numberFormatDisplay: { fill: { char: ' ', at: 1 } } }
   paintText(ctx, { x: 0, y: 0, width: 120, height: 40 },

@@ -19,7 +19,7 @@ function draw(text: string, format: SpreadsheetCellFormat, width: number,
   context.fillText.mockImplementation((value: string, x: number, y: number) => {
     painted.push({ text: value, x, y, size: size(), width: ctx.measureText(value).width })
   })
-  const cell: DisplayCell = { row: 0, col: 0, valueKind: 'text', displayValue: text,
+  const cell: DisplayCell = { row: 0, col: 0, valueKind: 'string', displayValue: text,
     format: { fontSize: 20, ...format }, ...extra }
   const before = structuredClone(cell)
   paintText(ctx, { x: 0, y: 0, width, height: 60 }, cell, text, defaultTheme, false)

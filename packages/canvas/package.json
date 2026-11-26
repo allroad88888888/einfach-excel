@@ -1,6 +1,6 @@
 {
   "name": "@einfach-excel/canvas",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Canvas cells with owned atom subscriptions and region caches",
   "type": "module",
   "license": "MIT",

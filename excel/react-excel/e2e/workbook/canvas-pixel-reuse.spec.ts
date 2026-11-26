@@ -62,3 +62,48 @@ for (const ratio of [1, 1.25, 2]) {
     expect(result.samples.filter(sample => sample.different)).toEqual([])
   })
 }
+
+test('scrolling text past a clipped viewport edge matches a full repaint', async ({ page }) => {
+  await page.goto('/?renderer=canvas')
+  const differences = await page.evaluate(async source => {
+    const { createCanvas } = await import(source) as typeof CanvasApi
+    const width = 240, height = 93
+    const surfaces = [true, false].map(reusePixels => {
+      const canvas = document.createElement('canvas')
+      const surface = createCanvas(canvas, {
+        store: {} as Parameters<typeof createCanvas>[1]['store'],
+        width, height, reusePixels, pixelRatio: 1, background: 'white',
+      })
+      for (let row = 0; row < 12; row++) {
+        const y = row * 28
+        surface.createCell({ x: 0, y, width: 120, height: 28 }, () => ctx => {
+          ctx.fillStyle = '#252b37'
+          ctx.font = '12px Arial, sans-serif'
+          ctx.textBaseline = 'top'
+          ctx.fillText('差旅及招待费', 7, y + 9.6)
+        })
+        // A fractional cell edge shares its backing pixel with the adjacent row.
+        const bounds = { x: 120, y: y + 0.5, width: 120, height: 28 }
+        surface.createCell(bounds, () => ctx => {
+          ctx.fillStyle = row % 2 ? '#346' : '#abc'
+          ctx.fillRect(bounds.x, bounds.y, bounds.width, bounds.height)
+        })
+      }
+      surface.flush()
+      return { canvas, surface }
+    })
+    try {
+      return [7, 77, 12, 0].map(y => {
+        const pixels = surfaces.map(({ canvas, surface }) => {
+          surface.setViewport({ x: 0, y, width, height })
+          surface.flush()
+          const image = canvas.getContext('2d')!.getImageData(0, 0, width, height)
+          return new Uint32Array(image.data.buffer)
+        })
+        const [copied, reference] = pixels
+        return copied!.reduce((count, pixel, i) => count + Number(pixel !== reference![i]), 0)
+      })
+    } finally { for (const { surface } of surfaces) surface.dispose() }
+  }, modulePath)
+  expect(differences).toEqual([0, 0, 0, 0])
+})

@@ -1,8 +1,9 @@
-import type { Rect } from './paint.js'
+import type { PaintCell, Rect } from './paint.js'
 
-/** Copy only the overlap at exact device-pixel offsets; return the newly exposed world strips. */
+/** Copy the overlap at exact device-pixel offsets and identify areas that need repainting. */
 export function scrollPixels(context: CanvasRenderingContext2D, canvas: HTMLCanvasElement,
-  previous: Rect, next: Rect, ratio: number): { exposed: Rect[]; pixels: number } | undefined {
+  previous: Rect, next: Rect, ratio: number, cells: ReadonlySet<PaintCell>,
+): { damage: Rect[]; pixels: number } | undefined {
   const dx = (previous.x - next.x) * ratio, dy = (previous.y - next.y) * ratio
   if (previous.width !== next.width || previous.height !== next.height
     || ![dx, dy, next.width * ratio, next.height * ratio].every(Number.isInteger)) return undefined
@@ -24,12 +25,26 @@ export function scrollPixels(context: CanvasRenderingContext2D, canvas: HTMLCanv
       (left - previous.x) * ratio, (top - previous.y) * ratio, width, height,
       (left - next.x) * ratio, (top - next.y) * ratio, width, height)
   } finally { context.restore() }
-  const exposed: Rect[] = []
-  if (top > next.y) exposed.push({ x: next.x, y: next.y, width: next.width, height: top - next.y })
-  if (bottom < next.y + next.height) exposed.push({ x: next.x, y: bottom,
+  const damage: Rect[] = []
+  if (top > next.y) damage.push({ x: next.x, y: next.y, width: next.width, height: top - next.y })
+  if (bottom < next.y + next.height) damage.push({ x: next.x, y: bottom,
     width: next.width, height: next.y + next.height - bottom })
-  if (left > next.x) exposed.push({ x: next.x, y: top, width: left - next.x, height: bottom - top })
-  if (right < next.x + next.width) exposed.push({ x: right, y: top,
+  if (left > next.x) damage.push({ x: next.x, y: top, width: left - next.x, height: bottom - top })
+  if (right < next.x + next.width) damage.push({ x: right, y: top,
     width: next.x + next.width - right, height: bottom - top })
-  return { exposed, pixels: width * height }
+  // A glyph clipped by the old bitmap edge can rasterize differently once fully visible.
+  // The reverse also applies at the new edge. Repaint cells cut by either moving edge.
+  for (const { bounds } of cells) {
+    const xEnd = bounds.x + bounds.width, yEnd = bounds.y + bounds.height
+    if (bounds.x >= right || xEnd <= left || bounds.y >= bottom || yEnd <= top) continue
+    if ((dx !== 0 && (bounds.x < left || xEnd > right))
+      || (dy !== 0 && (bounds.y < top || yEnd > bottom))) {
+      // A partial backing pixel must be cleared and painted with all its contributors.
+      const x = Math.floor((bounds.x - next.x) * ratio), y = Math.floor((bounds.y - next.y) * ratio)
+      damage.push({ x: next.x + x / ratio, y: next.y + y / ratio,
+        width: (Math.ceil((xEnd - next.x) * ratio) - x) / ratio,
+        height: (Math.ceil((yEnd - next.y) * ratio) - y) / ratio })
+    }
+  }
+  return { damage, pixels: width * height }
 }

@@ -75,9 +75,9 @@ export function createCanvas(canvas: HTMLCanvasElement, options: CanvasOptions):
       const started = performance.now()
       try {
         const copied = !full && moved && options.reusePixels && paintedViewport
-          ? scrollPixels(context!, canvas, paintedViewport, viewport, ratio) : undefined
+          ? scrollPixels(context!, canvas, paintedViewport, viewport, ratio, cells) : undefined
         const areas = full || moved && !copied ? [viewport]
-          : [...dirty, ...copied?.exposed ?? []]
+          : [...dirty, ...copied?.damage ?? []]
         full = false
         dirty.clear()
         const count = paintCells(context!, cells, areas, viewport, ratio, options.background)

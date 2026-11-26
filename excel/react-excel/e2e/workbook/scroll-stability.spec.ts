@@ -1,5 +1,36 @@
 import { expect, test } from '@playwright/test'
 
+for (const renderer of ['canvas', 'dom']) {
+  test(`the moving ${renderer} grid has no focus outline during rapid scrolling`, async ({ page }) => {
+    await page.goto(`/?renderer=${renderer}`)
+    const grid = page.locator('[data-workbook-grid]')
+    await expect(grid).toHaveAttribute('data-projection-retained', 'false')
+    await page.keyboard.press('Tab')
+    await grid.focus()
+    const samples = await grid.evaluate(async node => {
+      const scroll = node.closest('.sheet-scroll')!
+      const pane = scroll.closest('.split-viewport-grid')!
+      const frames = []
+      for (const top of [0, 550, 1900, 50, 0]) {
+        scroll.scrollTop = top
+        await new Promise(requestAnimationFrame)
+        frames.push({
+          keyboardFocus: node.matches(':focus-visible'),
+          outline: getComputedStyle(node).outlineStyle,
+          cue: getComputedStyle(pane, '::after').borderTopStyle,
+        })
+      }
+      return frames
+    })
+    for (const sample of samples) {
+      expect(sample).toEqual({ keyboardFocus: true, outline: 'none', cue: 'solid' })
+    }
+    await page.getByRole('textbox', { name: 'Name box' }).focus()
+    const pane = page.locator('.split-viewport-grid')
+    await expect.poll(() => pane.evaluate(el => getComputedStyle(el, '::after').content)).toBe('none')
+  })
+}
+
 for (const axis of ['vertical', 'horizontal', 'diagonal'] as const) {
   test(`${axis} scroll reuses buffered cells at their actual sheet coordinates`, async ({ page }) => {
     await page.goto('/')

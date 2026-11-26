@@ -151,6 +151,23 @@
   grid-area: 2 / 2;
 }
 
+/* The focusable cell window moves during scrolling. Keep its keyboard cue on the fixed pane. */
+:where(.einfach-spreadsheet) [data-workbook-grid]:focus {
+  outline: none;
+}
+
+:where(.einfach-spreadsheet) .split-viewport-grid:has(
+  > .sheet-scroll > .sheet-grid-frame > [data-workbook-grid]:focus-visible
+)::after {
+  content: '';
+  grid-area: 1 / 1;
+  place-self: start;
+  width: 24px;
+  border-top: 3px solid var(--muted);
+  z-index: 8;
+  pointer-events: none;
+}
+
 :where(.einfach-spreadsheet) .grid-viewport-frame[data-format-painter] [data-cell],
 :where(.einfach-spreadsheet) .grid-viewport-frame[data-format-painter] [data-merged-cell] {
   cursor: crosshair;

@@ -1,43 +1,64 @@
 {
   "name": "@einfach-excel/vue-excel",
-  "version": "0.0.1",
-  "private": true,
-  "description": "Vue adapter package skeleton for Einfach Excel",
+  "version": "0.1.0",
+  "private": false,
+  "description": "Vue 3 workbook product powered by the Einfach Rust/WASM engine",
   "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "exports": {
     ".": {
-      "types": "./src/index.ts",
-      "import": "./src/index.ts",
-      "default": "./src/index.ts"
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
     },
-    "./pointer-selection": {
-      "types": "./src/use-spreadsheet-pointer-selection.ts",
-      "import": "./src/use-spreadsheet-pointer-selection.ts",
-      "default": "./src/use-spreadsheet-pointer-selection.ts"
-    }
+    "./style.css": {
+      "types": "./dist/style.d.ts",
+      "default": "./dist/style.css"
+    },
+    "./package.json": "./package.json"
   },
-  "sideEffects": false,
-  "dependencies": {
-    "@einfach/core": "^0.4.0",
-    "@einfach-excel/spreadsheet-ui-core": "workspace:*"
+  "files": [
+    "dist",
+    "LICENSE",
+    "NOTICE",
+    "README.md"
+  ],
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public"
   },
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "dependencies": {},
   "peerDependencies": {
-    "vue": ">=3.3.0"
+    "@einfach/core": "^0.4.0",
+    "@einfach/vue": "^0.1.0",
+    "@einfach-excel/spreadsheet-ui-core": ">=0.3.0 <1.0.0",
+    "vue": "^3.3.0"
   },
   "scripts": {
+    "build": "pnpm build:lib",
+    "build:lib": "vite build --config vite.lib.config.ts && node scripts/build-declarations.mjs && node scripts/verify-package-artifact.mjs",
+    "prepack": "pnpm build:lib && pnpm verify:package-artifact",
+    "verify:package-artifact": "node scripts/verify-package-artifact.mjs && node scripts/check-package-contents.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit --pretty false",
     "test": "vitest run",
-    "test:watch": "vitest",
-    "e2e": "playwright test",
-    "e2e:install": "playwright install --with-deps chromium",
-    "typecheck:e2e": "tsc -p e2e/tsconfig.json --noEmit --pretty false"
+    "test:watch": "vitest"
   },
   "devDependencies": {
-    "@playwright/test": "^1.48.0",
-    "@swc/core": "^1.5.0",
+    "@einfach-excel/canvas": "workspace:*",
+    "@einfach-excel/canvas-cells": "workspace:*",
+    "@einfach-excel/spreadsheet-ui-core": "workspace:*",
+    "@einfach-excel/xlsx": "workspace:*",
+    "@einfach/core": "^0.4.0",
+    "@einfach/vue": "^0.1.0",
     "@testing-library/jest-dom": "^6.4.5",
+    "@types/node": "^22.19.0",
     "jsdom": "^25.0.1",
-    "vite": "^5.0.0",
-    "vitest": "^2.1.9",
+    "typescript": "^5.7.2",
+    "vite": "8.3.4",
+    "vitest": "5.0.5",
     "vue": "^3.5.41"
   }
 }

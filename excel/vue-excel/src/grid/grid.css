@@ -1,0 +1,172 @@
+:where(.einfach-spreadsheet) .worksheet-panel {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+:where(.einfach-spreadsheet) .split-viewport-grid {
+  grid-area: 2 / 2;
+  position: relative;
+  display: grid;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+:where(.einfach-spreadsheet) .grid-visibility-state {
+  position: absolute;
+  z-index: 1;
+  top: 48px;
+  left: 56px;
+  right: 16px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+:where(.einfach-spreadsheet) .grid-viewport-frame {
+  min-height: var(--grid-sheet-height);
+  min-width: var(--grid-sheet-width);
+}
+
+:where(.einfach-spreadsheet) .grid-window {
+  align-self: start;
+  will-change: transform;
+}
+
+:where(.einfach-spreadsheet) .grid-projection-state {
+  display: grid;
+  min-height: 112px;
+  place-items: center;
+  border-bottom: 1px solid var(--gridline);
+  color: var(--muted);
+  background: var(--surface);
+  font-size: 12px;
+}
+
+:where(.einfach-spreadsheet) .sheet-scroll {
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+  overflow-anchor: none;
+  overscroll-behavior: contain;
+}
+
+:where(.einfach-spreadsheet) .sheet-grid-frame {
+  position: relative;
+  display: grid;
+  width: max(100%, var(--grid-sheet-width));
+  grid-template-columns: var(--grid-row-header-width) var(--grid-sheet-content-width);
+  grid-template-rows: var(--grid-row-height) auto;
+}
+
+:where(.einfach-spreadsheet) .sheet-corner {
+  grid-area: 1 / 1;
+  padding: 0;
+  border: 0;
+  position: sticky;
+  top: 0;
+  left: 0;
+  z-index: 7;
+  border-right: 1px solid var(--border-strong);
+  border-bottom: 1px solid var(--border-strong);
+  background: var(--chrome);
+  color: var(--muted);
+  cursor: pointer;
+}
+
+:where(.einfach-spreadsheet) .column-headers {
+  grid-area: 1 / 2;
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  display: grid;
+  box-sizing: border-box;
+  width: var(--grid-sheet-content-width);
+  padding-left: var(--grid-window-offset-x);
+  grid-template-columns: var(--grid-window-column-widths);
+  border-bottom: 1px solid var(--border-strong);
+  background: var(--chrome);
+}
+
+:where(.einfach-spreadsheet) .sheet-heading {
+  display: grid;
+  min-width: 0;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  color: #444444;
+  background: var(--chrome);
+  font-size: 11px;
+  font-weight: 400;
+  user-select: none;
+  cursor: pointer;
+}
+
+:where(.einfach-spreadsheet) .sheet-heading:hover,
+:where(.einfach-spreadsheet) .sheet-corner:hover,
+:where(.einfach-spreadsheet) .sheet-corner[aria-pressed='true'] {
+  background: #e5e9ff;
+}
+
+:where(.einfach-spreadsheet) .sheet-heading:focus-visible,
+:where(.einfach-spreadsheet) .sheet-corner:focus-visible {
+  outline: 1px solid var(--primary);
+  outline-offset: -1px;
+}
+
+:where(.einfach-spreadsheet) .column-headers .sheet-heading:last-child .sheet-heading-button {
+  border-right: 0;
+}
+
+:where(.einfach-spreadsheet) .heading-selected {
+  color: var(--primary-strong);
+  background: #e5e9ff;
+  font-weight: 600;
+}
+
+:where(.einfach-spreadsheet) .row-headers {
+  grid-area: 2 / 1;
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  display: grid;
+  align-self: start;
+  grid-template-rows: var(--grid-window-row-heights);
+  transform: translateY(var(--grid-window-offset));
+  background: var(--chrome);
+}
+
+:where(.einfach-spreadsheet) .row-headers .sheet-heading-button {
+  border-right: 1px solid var(--border-strong);
+  border-bottom: 1px solid var(--border);
+}
+
+:where(.einfach-spreadsheet) .grid-surface {
+  position: relative;
+  width: var(--grid-window-width);
+  min-width: var(--grid-window-width);
+  transform: translate(var(--grid-window-offset-x), var(--grid-window-offset));
+  touch-action: none;
+  user-select: none;
+}
+
+:where(.einfach-spreadsheet) .sheet-grid-frame > .grid-surface {
+  grid-area: 2 / 2;
+}
+
+:where(.einfach-spreadsheet) [data-workbook-grid]:focus {
+  outline: none;
+}
+
+:where(.einfach-spreadsheet) .sheet-grid-frame[data-gridlines='hidden'] :is(.grid-surface, .frozen-pane) {
+  --gridline: transparent;
+}
+
+:where(.einfach-spreadsheet) .worksheet-panel[data-drawing-suspended] .sheet-scroll {
+  overflow: hidden;
+  pointer-events: none;
+}

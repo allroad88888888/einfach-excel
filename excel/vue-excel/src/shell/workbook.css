@@ -1,0 +1,21 @@
+.einfach-spreadsheet.workbook {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  flex-direction: column;
+  background: var(--surface);
+}
+
+:where(.einfach-spreadsheet) .worksheet-panel {
+  min-height: 0;
+  flex: 1;
+  background: #ffffff;
+}
+
+:where(.einfach-spreadsheet) .rust-runtime-status {
+  padding: 4px 12px;
+  color: var(--primary-strong);
+  background: var(--primary-soft);
+  font-size: 11px;
+}

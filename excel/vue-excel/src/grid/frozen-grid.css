@@ -1,0 +1,33 @@
+:where(.einfach-spreadsheet) .frozen-viewport {
+  position: sticky;
+  grid-area: 1 / 1 / 3 / 3;
+  align-self: start;
+  justify-self: start;
+  top: 0;
+  left: 0;
+  z-index: 6;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+:where(.einfach-spreadsheet) .frozen-pane,
+:where(.einfach-spreadsheet) .frozen-row-headers,
+:where(.einfach-spreadsheet) .frozen-column-headers {
+  position: absolute;
+  overflow: hidden;
+  pointer-events: auto;
+  background: var(--surface);
+}
+
+:where(.einfach-spreadsheet) .frozen-pane .cell:last-child {
+  border-right: 1px solid var(--gridline);
+}
+
+:where(.einfach-spreadsheet) .frozen-row-headers,
+:where(.einfach-spreadsheet) .frozen-column-headers {
+  background: var(--chrome);
+}
+
+:where(.einfach-spreadsheet) .frozen-row-headers .sheet-heading-button {
+  border-bottom: 1px solid var(--border);
+}

@@ -1,6 +1,27 @@
 import type { CellPointerType, PointerTarget } from './events.js'
 import type { Rect } from './paint.js'
 
+function scrollEventTargets(canvas: HTMLCanvasElement): EventTarget[] {
+  const list: EventTarget[] = []
+  const add = (target: EventTarget | null | undefined) => {
+    if (target && typeof target.addEventListener === 'function' && !list.includes(target)) {
+      list.push(target)
+    }
+  }
+  let current: Node | null = canvas
+  while (current) {
+    const root = typeof current.getRootNode === 'function' ? current.getRootNode() : null
+    add(root)
+    if (root && typeof root === 'object' && 'host' in root && root.host) {
+      current = root.host as Node
+    } else {
+      break
+    }
+  }
+  add(canvas.ownerDocument)
+  return list
+}
+
 /** One native listener set per canvas, with cell-local dispatch and pointer capture. */
 export function createPointerDispatcher(
   canvas: HTMLCanvasElement, viewport: () => Rect, enabled = true,
@@ -20,7 +41,10 @@ export function createPointerDispatcher(
     }
   }
   function hit(event: PointerEvent): PointerTarget | undefined {
-    const element = canvas.ownerDocument.elementFromPoint(event.clientX, event.clientY)
+    const root = canvas.getRootNode?.() as Document | ShadowRoot | undefined
+    const element = typeof root?.elementFromPoint === 'function'
+      ? root.elementFromPoint(event.clientX, event.clientY)
+      : canvas.ownerDocument.elementFromPoint(event.clientX, event.clientY)
     if (element !== canvas) return undefined
     const { x, y } = point(event)
     const list = Array.from(targets)
@@ -100,9 +124,10 @@ export function createPointerDispatcher(
   }
   const types = ['pointerdown', 'pointermove', 'pointerup', 'pointercancel',
     'pointerleave', 'lostpointercapture']
+  const scrollTargets = enabled ? scrollEventTargets(canvas) : []
   if (enabled) {
     for (const type of types) canvas.addEventListener(type, handle)
-    canvas.ownerDocument.addEventListener('scroll', refreshHover, true)
+    for (const target of scrollTargets) target.addEventListener('scroll', refreshHover, true)
   }
 
   function remove(target: PointerTarget) {
@@ -135,7 +160,7 @@ export function createPointerDispatcher(
     dispose() {
       disposed = true
       for (const type of types) canvas.removeEventListener(type, handle)
-      canvas.ownerDocument.removeEventListener('scroll', refreshHover, true)
+      for (const target of scrollTargets) target.removeEventListener('scroll', refreshHover, true)
       for (const id of captured.keys()) release(id)
       targets.clear()
       hovered.clear()

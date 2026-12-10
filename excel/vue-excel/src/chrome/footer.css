@@ -1,0 +1,259 @@
+:where(.einfach-spreadsheet) .workbook-footer {
+  --footer-row-height: 30px;
+  --sheet-strip: #f2f2f2;
+  --sheet-divider: #d0d0d0;
+  --sheet-active: #217346;
+  display: flex;
+  min-height: calc(var(--footer-row-height) + 1px);
+  flex: none;
+  align-items: stretch;
+  justify-content: space-between;
+  border-top: 1px solid var(--sheet-divider);
+  color: #505463;
+  background: var(--sheet-strip);
+  font-size: 11px;
+}
+
+:where(.einfach-spreadsheet) .sheet-tabs,
+:where(.einfach-spreadsheet) .status-items {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+}
+
+:where(.einfach-spreadsheet) .sheet-tabs button,
+:where(.einfach-spreadsheet) .status-items button {
+  height: 100%;
+  border: 0;
+  background: transparent;
+}
+
+:where(.einfach-spreadsheet) .sheet-nav,
+:where(.einfach-spreadsheet) .add-sheet {
+  width: 26px;
+  flex: none;
+  color: #666;
+}
+
+:where(.einfach-spreadsheet) .sheet-nav:hover,
+:where(.einfach-spreadsheet) .add-sheet:hover,
+:where(.einfach-spreadsheet) .status-items button:hover {
+  background: var(--control-hover);
+}
+
+:where(.einfach-spreadsheet) .sheet-nav:not(:disabled),
+:where(.einfach-spreadsheet) .add-sheet:not(:disabled),
+:where(.einfach-spreadsheet) .sheet-tab:not(:disabled) {
+  cursor: pointer;
+}
+
+:where(.einfach-spreadsheet) .sheet-nav::before {
+  content: '';
+  display: inline-block;
+  width: 0;
+  height: 0;
+  border-block: 5px solid transparent;
+}
+
+:where(.einfach-spreadsheet) .sheet-nav[data-direction='previous']::before {
+  border-right: 5px solid currentColor;
+}
+
+:where(.einfach-spreadsheet) .sheet-nav[data-direction='next']::before {
+  border-left: 5px solid currentColor;
+}
+
+:where(.einfach-spreadsheet) .sheet-tabs .add-sheet {
+  width: 38px;
+  border-right: 1px solid var(--sheet-divider);
+  font-size: 21px;
+  font-weight: 600;
+}
+
+:where(.einfach-spreadsheet) .sheet-tabs button:focus-visible {
+  outline: 2px solid var(--sheet-active);
+  outline-offset: -3px;
+}
+
+:where(.einfach-spreadsheet) .sheet-tabs .sheet-tab {
+  display: flex;
+  min-width: 78px;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 0 18px;
+  border-right: 1px solid var(--sheet-divider);
+  border-radius: 0;
+  color: #505050;
+  font-size: 12px;
+  font-weight: 400;
+  flex: none;
+  white-space: nowrap;
+}
+
+:where(.einfach-spreadsheet) .workbook-sheet-controls {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+  background: var(--sheet-strip);
+}
+
+:where(.einfach-spreadsheet) .sheet-tabs .sheet-tab[data-read-only='true'] {
+  color: #7b8190;
+}
+
+:where(.einfach-spreadsheet) .sheet-tabs .sheet-tab.active[data-read-only='true'] {
+  background: #fff;
+  color: #626978;
+  box-shadow: inset 0 -2px 0 #8d95a3;
+}
+
+:where(.einfach-spreadsheet) .sheet-tabs {
+  height: var(--footer-row-height);
+  min-height: var(--footer-row-height);
+  flex: 1;
+  align-items: stretch;
+}
+
+:where(.einfach-spreadsheet) .sheet-tab-list {
+  display: flex;
+  min-width: 0;
+  overflow-x: auto;
+  align-self: stretch;
+  scrollbar-width: none;
+}
+
+:where(.einfach-spreadsheet) .sheet-tab-list::-webkit-scrollbar {
+  display: none;
+}
+
+:where(.einfach-spreadsheet) .sheet-delete-dialog {
+  width: 360px;
+  max-width: calc(100vw - 32px);
+  box-sizing: border-box;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: white;
+  color: #242735;
+  font-size: 13px;
+  box-shadow: 0 12px 40px #20243433;
+}
+
+:where(.einfach-spreadsheet) .sheet-delete-dialog::backdrop {
+  background: #20243455;
+}
+
+:where(.einfach-spreadsheet) .sheet-delete-dialog h2 {
+  margin: 0 0 12px;
+  font-size: 16px;
+}
+
+:where(.einfach-spreadsheet) .sheet-delete-dialog p {
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+:where(.einfach-spreadsheet) .sheet-delete-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+:where(.einfach-spreadsheet) .sheet-delete-actions button {
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+
+:where(.einfach-spreadsheet) .sheet-delete-actions .sheet-delete-confirm {
+  background: #a12622;
+  color: white;
+  border-color: #a12622;
+}
+
+:where(.einfach-spreadsheet) .sheet-delete-actions button:disabled {
+  opacity: 0.5;
+}
+
+:where(.einfach-spreadsheet) .sheet-tabs button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+:where(.einfach-spreadsheet) .sheet-command-error {
+  margin: 0;
+  padding: 4px 8px;
+  color: #a12622;
+  overflow-wrap: anywhere;
+}
+
+:where(.einfach-spreadsheet) .sheet-tabs .sheet-tab.active {
+  color: var(--sheet-active);
+  background: #fff;
+  font-weight: 600;
+  box-shadow: inset 0 -2px 0 var(--sheet-active);
+}
+
+:where(.einfach-spreadsheet) .sheet-tabs .sheet-tab.grouped:not(.active) {
+  color: var(--sheet-active);
+  background: #fff;
+  box-shadow: inset 0 -1px 0 var(--sheet-active);
+}
+
+:where(.einfach-spreadsheet) .sheet-group-badge {
+  flex: none;
+  padding: 2px 6px;
+  margin-inline: 4px;
+  color: var(--sheet-active);
+  align-self: center;
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+:where(.einfach-spreadsheet) .status-items {
+  min-height: var(--footer-row-height);
+  gap: 12px;
+  padding-left: 12px;
+  background: var(--sheet-strip);
+}
+
+:where(.einfach-spreadsheet) .clipboard-feedback {
+  max-width: 320px;
+  padding-block: 5px;
+  overflow-wrap: anywhere;
+}
+
+:where(.einfach-spreadsheet) .clipboard-feedback[data-error='true'] {
+  color: #a12622;
+}
+
+:where(.einfach-spreadsheet) .selection-limit-note {
+  box-sizing: border-box;
+  flex: 0 0 100%;
+  min-width: 0;
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+
+@container einfach-spreadsheet (max-width: 760px) {
+  :where(.einfach-spreadsheet) .workbook-footer {
+    flex-wrap: wrap;
+  }
+
+  :where(.einfach-spreadsheet) .status-items {
+    gap: 8px;
+    padding-left: 8px;
+  }
+
+  :where(.einfach-spreadsheet) .status-items > span {
+    display: none;
+  }
+
+  :where(.einfach-spreadsheet) .sheet-nav {
+    width: 22px;
+  }
+}

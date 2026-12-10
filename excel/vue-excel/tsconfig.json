@@ -1,11 +1,24 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "rootDir": "src",
-    "emitDeclarationOnly": true,
-    "declarationDir": "@types"
+    "composite": false,
+    "incremental": false,
+    "moduleResolution": "Bundler",
+    "noEmit": true,
+    "baseUrl": ".",
+    "paths": {
+      "@einfach-excel/canvas-cells": ["../../packages/canvas-cells/src/index.ts"],
+      "@einfach-excel/canvas": ["../../packages/canvas/src/index.ts"],
+      "@einfach-excel/vue-excel": ["./src/index.ts"],
+      "@einfach-excel/spreadsheet-ui-core": ["../spreadsheet-ui-core/src/index.ts"],
+      "@einfach-excel/spreadsheet-ui-core/*": ["../spreadsheet-ui-core/src/*"]
+    },
+    "types": ["vite/client", "node", "vitest/globals", "@testing-library/jest-dom"]
   },
-  "include": ["./src/**/*"],
-  "exclude": ["./src/**/*.test.ts", "./test/**/*"],
-  "references": []
+  "include": [
+    "./src/**/*.ts",
+    "./test/**/*.ts",
+    "./vite.lib.config.ts",
+    "./vitest.config.ts"
+  ]
 }

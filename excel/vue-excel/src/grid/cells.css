@@ -1,0 +1,82 @@
+:where(.einfach-spreadsheet) .grid-surface .spreadsheet-grid {
+  width: var(--grid-window-width);
+  min-width: var(--grid-window-width);
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  background: var(--surface);
+  font-size: 12px;
+}
+
+:where(.einfach-spreadsheet) .grid-surface[data-projection-retained='true'] .spreadsheet-grid {
+  pointer-events: none;
+}
+
+:where(.einfach-spreadsheet) .grid-surface .cell {
+  height: inherit;
+  box-sizing: border-box;
+  padding: 3px 7px;
+  overflow: hidden;
+  border-right: 1px solid var(--gridline);
+  border-bottom: 1px solid var(--gridline);
+  color: var(--text);
+  background: var(--surface);
+  cursor: cell;
+  line-height: 1.2;
+  vertical-align: bottom;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:where(.einfach-spreadsheet) .grid-surface .cell:last-child {
+  border-right: 0;
+}
+
+:where(.einfach-spreadsheet) .grid-surface .cell-selected {
+  background: color-mix(in srgb, var(--primary) 10%, var(--surface));
+}
+
+:where(.einfach-spreadsheet) .cell-content {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+:where(.einfach-spreadsheet) .merged-cell {
+  position: absolute;
+  z-index: 1;
+  box-sizing: border-box;
+  padding: 3px 7px;
+  overflow: hidden;
+  border-right: 1px solid var(--gridline);
+  border-bottom: 1px solid var(--gridline);
+  color: var(--text);
+  background: var(--surface);
+  font-size: 12px;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: cell;
+}
+
+:where(.einfach-spreadsheet) .selection-outline {
+  position: absolute;
+  z-index: 2;
+  top: var(--selection-top);
+  left: var(--selection-left);
+  width: var(--selection-width);
+  height: var(--selection-height);
+  box-sizing: border-box;
+  border: 0 solid var(--primary);
+  pointer-events: none;
+}
+
+:where(.einfach-spreadsheet) .selection-outline-top { border-top-width: 1px; }
+:where(.einfach-spreadsheet) .selection-outline-right { border-right-width: 1px; }
+:where(.einfach-spreadsheet) .selection-outline-bottom { border-bottom-width: 1px; }
+:where(.einfach-spreadsheet) .selection-outline-left { border-left-width: 1px; }
+
+:where(.einfach-spreadsheet) .formula-reference-outline {
+  border-color: #00856a;
+  border-style: dashed;
+}

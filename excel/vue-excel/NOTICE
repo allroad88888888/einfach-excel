@@ -1,0 +1,10 @@
+Einfach Vue Excel
+Copyright (c) dol. Licensed under the MIT license in LICENSE.
+
+The inlined @einfach-excel/canvas-cells and @einfach-excel/canvas
+implementations belong to this repository and retain its MIT license.
+The precompiled Worker includes the Rust/WASM engine provided by
+@einfach-excel/spreadsheet-ui-core.
+Vue, @einfach/core, @einfach/vue, and @einfach-excel/spreadsheet-ui-core
+remain external peer dependencies; their installed packages carry their
+respective license notices.

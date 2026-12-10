@@ -1,0 +1,116 @@
+:where(.einfach-spreadsheet) .workbook-header {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  gap: 12px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+  background: #ffffff;
+}
+
+:where(.einfach-spreadsheet) .univer-mark {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  grid-template-columns: repeat(2, 7px);
+  grid-template-rows: repeat(2, 7px);
+  place-content: center;
+  gap: 2px;
+  border-radius: 8px;
+  background: var(--primary);
+  box-shadow: 0 3px 8px rgba(39, 79, 238, 0.22);
+}
+
+:where(.einfach-spreadsheet) .univer-mark span {
+  border-radius: 2px;
+  background: #ffffff;
+}
+
+:where(.einfach-spreadsheet) .univer-mark span:nth-child(2),
+:where(.einfach-spreadsheet) .univer-mark span:nth-child(3) {
+  opacity: 0.68;
+}
+
+:where(.einfach-spreadsheet) .workbook-identity {
+  display: flex;
+  min-width: 220px;
+  align-items: baseline;
+  gap: 9px;
+}
+
+:where(.einfach-spreadsheet) .workbook-name {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:where(.einfach-spreadsheet) .workbook-subtitle {
+  color: var(--muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+:where(.einfach-spreadsheet) .header-spacer {
+  flex: 1;
+}
+
+:where(.einfach-spreadsheet) .language-select {
+  flex: none;
+  max-width: 88px;
+  min-height: 28px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  color: var(--text);
+  background: #ffffff;
+  font: inherit;
+  font-size: 12px;
+}
+
+:where(.einfach-spreadsheet) .save-state {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+:where(.einfach-spreadsheet) .row-count-badge {
+  padding: 4px 8px;
+  border: 1px solid #dfe3f7;
+  border-radius: 999px;
+  color: #535a74;
+  background: #f7f8ff;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+@container einfach-spreadsheet (max-width: 640px) {
+  :where(.einfach-spreadsheet) .workbook-header {
+    min-height: 44px;
+    gap: 9px;
+    padding: 0 10px;
+  }
+
+  :where(.einfach-spreadsheet) .univer-mark {
+    width: 28px;
+    height: 28px;
+  }
+
+  :where(.einfach-spreadsheet) .workbook-identity {
+    min-width: 0;
+    overflow: hidden;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  :where(.einfach-spreadsheet) .workbook-subtitle,
+  :where(.einfach-spreadsheet) .row-count-badge,
+  :where(.einfach-spreadsheet) .save-state {
+    display: none;
+  }
+}

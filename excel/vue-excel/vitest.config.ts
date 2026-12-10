@@ -3,23 +3,27 @@ import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitest/config'
 
 const packageRoot = path.dirname(fileURLToPath(import.meta.url))
+const repoRoot = path.resolve(packageRoot, '../..')
 const uiCoreSource = path.resolve(packageRoot, '../spreadsheet-ui-core/src')
 
-/** Runs the Vue adapter tests against package source. */
 export default defineConfig({
   resolve: {
     alias: [
       {
-        find: /^@einfach\/spreadsheet-ui-core$/,
+        find: '@einfach-excel/canvas-cells',
+        replacement: path.resolve(repoRoot, 'packages/canvas-cells/src/index.ts'),
+      },
+      {
+        find: '@einfach-excel/canvas',
+        replacement: path.resolve(repoRoot, 'packages/canvas/src/index.ts'),
+      },
+      {
+        find: /^@einfach-excel\/spreadsheet-ui-core$/,
         replacement: path.resolve(uiCoreSource, 'index.ts'),
       },
       {
-        find: /^@einfach\/spreadsheet-ui-core\/(.*)$/,
+        find: /^@einfach-excel\/spreadsheet-ui-core\/(.*)$/,
         replacement: `${uiCoreSource}/$1`,
-      },
-      {
-        find: '@einfach-excel/vue-excel/pointer-selection',
-        replacement: path.resolve(packageRoot, 'src/use-spreadsheet-pointer-selection.ts'),
       },
       {
         find: '@einfach-excel/vue-excel',

@@ -1,0 +1,16 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "emitDeclarationOnly": true,
+    "declaration": true,
+    "declarationMap": false,
+    "types": ["vite/client"],
+    "paths": {
+      "@einfach-excel/canvas-cells": ["../../packages/canvas-cells/src/index.ts"],
+      "@einfach-excel/canvas": ["../../packages/canvas/src/index.ts"]
+    }
+  },
+  "include": ["src/index.ts"],
+  "exclude": ["test"]
+}

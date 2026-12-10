@@ -194,4 +194,42 @@ describe('WorkbookRuntimeProvider and Spreadsheet lifecycle', () => {
     expect(html).toContain('Loading Rust/WASM workbook')
     expect(factory).not.toHaveBeenCalled()
   })
+
+  it('bootstraps cross-origin Wujie module workers via a revocable same-origin Blob URL', async () => {
+    const { createDefaultWorkbookWorker } = await import('../src/worker/create-workbook-worker')
+    const createdUrls: Array<{ url: string; options: WorkerOptions | undefined }> = []
+    const terminateSpy = vi.fn()
+    const origWorker = globalThis.Worker
+    const origCreateObjectURL = URL.createObjectURL
+    const origRevokeObjectURL = URL.revokeObjectURL
+    const createObjectUrlSpy = vi.fn(() => 'blob:http://127.0.0.1:4100/wujie-worker-1')
+    const revokeObjectUrlSpy = vi.fn()
+    class FakeWorker {
+      terminate = terminateSpy
+      constructor(url: string | URL, options?: WorkerOptions) {
+        const href = String(url)
+        if (!href.startsWith('blob:')) {
+          throw new DOMException('Cross-origin worker blocked', 'SecurityError')
+        }
+        createdUrls.push({ url: href, options })
+      }
+    }
+    vi.stubGlobal('Worker', FakeWorker)
+    URL.createObjectURL = createObjectUrlSpy
+    URL.revokeObjectURL = revokeObjectUrlSpy
+    try {
+      const worker = createDefaultWorkbookWorker()
+      expect(createObjectUrlSpy).toHaveBeenCalledTimes(1)
+      expect(createdUrls).toEqual([
+        { url: 'blob:http://127.0.0.1:4100/wujie-worker-1', options: { type: 'module' } },
+      ])
+      worker.terminate()
+      expect(revokeObjectUrlSpy).toHaveBeenCalledWith('blob:http://127.0.0.1:4100/wujie-worker-1')
+      expect(terminateSpy).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.stubGlobal('Worker', origWorker)
+      URL.createObjectURL = origCreateObjectURL
+      URL.revokeObjectURL = origRevokeObjectURL
+    }
+  })
 })

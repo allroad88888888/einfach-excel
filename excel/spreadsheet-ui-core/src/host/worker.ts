@@ -132,7 +132,7 @@ export function installHostWorkerGateway(context: WorkerHostContext,
     try {
       previousSheets = new Map(context.sheets())
       previousRevision = context.revision()
-      if (initialized && ['workbook.initialize', 'workbook.openFile', 'workbook.importCells'].includes(message.command))
+      if (initialized && ['workbook.initialize', 'workbook.openFile', 'workbook.importCells', 'workbook.installColumnar'].includes(message.command))
         throw new Error('HOST_LIFECYCLE_CLOSED')
       if (message.command === 'host.configure') {
         controls = validateHostControls(message.payload as HostControls)

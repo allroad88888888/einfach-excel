@@ -6,17 +6,16 @@
 
 use einfach_core::{CellListener, Value, ValueError};
 use einfach_excel_core::{
-    FontBaseline, Align, BorderSpec, BorderStyle, CellAddress, CellBorders, CellFill, CellFormat, CellRange, CellStyle,
-    CellSubscription, ColumnFilterRule, ConditionalFormatConfigSnapshot,
+    Align, AutoFillDirection, AutoFillError, AutoFillListWitness, AutoFillNamedList,
+    AutoFillNamedLists, AutoFillReport, AutoFillRequest, AutoFillSeries, AutoFillTextPattern,
+    BorderSpec, BorderStyle, BulkSheetStorage, CellAddress, CellBorders, CellFill, CellFormat,
+    CellRange, CellStyle, CellSubscription, ColumnFilterRule, ConditionalFormatConfigSnapshot,
     ConditionalFormatRuleEntry, CustomFunctionRegistry, DepGraphStats, FilterApplyReport,
-    FilterError, FilterSnapshot, FormatRangeSnapshot, HiddenRowsSnapshot, NumberFormat, Rotation,
-    RowStyle, Sheet, SheetError, SheetFilterState, SheetHiddenRows, SortDirection, SortKey,
-    SortRangeError, SortRangeReport, StyleScope, TableEntry, TableError, TableRegistrySnapshot,
-    TotalsFunction, VerticalAlign, Workbook, WorkbookError, MAX_FILTER_PREDICATE_CELLS,
-};
-use einfach_excel_core::{
-    AutoFillDirection, AutoFillError, AutoFillListWitness, AutoFillNamedList, AutoFillNamedLists, AutoFillReport, AutoFillRequest,
-    AutoFillSeries, AutoFillTextPattern,
+    FilterError, FilterSnapshot, FontBaseline, FormatRangeSnapshot, HiddenRowsSnapshot,
+    NumberFormat, Rotation, RowStyle, Sheet, SheetError, SheetFilterState, SheetHiddenRows,
+    SortDirection, SortKey, SortRangeError, SortRangeReport, StyleScope, TableEntry, TableError,
+    TableRegistrySnapshot, TotalsFunction, VerticalAlign, Workbook, WorkbookError,
+    MAX_FILTER_PREDICATE_CELLS,
 };
 use serde::{de, Deserialize, Serialize};
 use std::cell::Cell;
@@ -145,6 +144,7 @@ include!("wasm_workbook_spills_subscriptions.rs");
 include!("wasm_workbook_custom.rs");
 include!("wasm_workbook_import.rs");
 include!("wasm_workbook_bulk_install.rs");
+include!("wasm_columnar_install.rs");
 include!("wasm_workbook_instrumentation.rs");
 include!("wasm_workbook_diagnostics.rs");
 include!("wasm_workbook_autofill_format.rs");
@@ -272,4 +272,5 @@ mod tests {
     include!("wasm_tests/pattern_fill.rs");
     include!("wasm_tests/gradient_fill.rs");
     include!("wasm_tests/consolidate.rs");
+    include!("wasm_tests/columnar_install.rs");
 }

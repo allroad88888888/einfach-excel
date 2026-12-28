@@ -50,23 +50,42 @@ export async function loadWorkbookDefinition(
       }
     })
 
-    let expectedCells = 0
-    let acceptedCells = 0
-    let importErrors = 0
-    let rejectedFormulas = 0
-    for await (const chunk of definition.createImportChunks()) {
-      if (!owned()) return null
-      if (chunk.length === 0) continue
-      expectedCells += chunk.length
-      const stats = await connection.request('workbook.importCells', { cells: chunk })
-      acceptedCells += stats.accepted
-      importErrors += stats.errors
-      rejectedFormulas += stats.rejectedFormulas
-    }
-    if (acceptedCells !== expectedCells || importErrors > 0 || rejectedFormulas > 0) {
-      throw new Error(`Rust import accepted ${acceptedCells}/${expectedCells} cells`)
-    }
+    const columnarPayload = definition.createColumnarImport
+      ? await definition.createColumnarImport()
+      : null
     if (!owned()) return null
+
+    if (columnarPayload) {
+      const { buffer, styledCells, transferBuffer } = columnarPayload
+      const canTransfer =
+        transferBuffer === true &&
+        buffer.byteOffset === 0 &&
+        buffer.byteLength === buffer.buffer.byteLength
+      await connection.request(
+        'workbook.installColumnar',
+        { buffer, ...(styledCells?.length ? { styledCells } : {}) },
+        canTransfer ? [buffer.buffer] : undefined,
+      )
+      if (!owned()) return null
+    } else {
+      let expectedCells = 0
+      let acceptedCells = 0
+      let importErrors = 0
+      let rejectedFormulas = 0
+      for await (const chunk of definition.createImportChunks()) {
+        if (!owned()) return null
+        if (chunk.length === 0) continue
+        expectedCells += chunk.length
+        const stats = await connection.request('workbook.importCells', { cells: chunk })
+        acceptedCells += stats.accepted
+        importErrors += stats.errors
+        rejectedFormulas += stats.rejectedFormulas
+      }
+      if (acceptedCells !== expectedCells || importErrors > 0 || rejectedFormulas > 0) {
+        throw new Error(`Rust import accepted ${acceptedCells}/${expectedCells} cells`)
+      }
+      if (!owned()) return null
+    }
 
     // 表头已全部导入，再用同一原生命令建立 Table；这仍属于启动，不加入用户历史。
     const tables = definition.sheets.flatMap((sheet) =>

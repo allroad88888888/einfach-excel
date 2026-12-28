@@ -72,6 +72,16 @@ impl Workbook {
         primitives: HashMap<CellAddress, Value>,
         formulas: HashMap<CellAddress, String>,
     ) -> Result<(BulkInstallStats, BulkInstallCleanup), InstallError> {
+        let storage = BulkSheetStorage::from_primitive_map(primitives, &formulas);
+        self.install_sheet_bulk_storage_inner(sheet_idx, storage, formulas)
+    }
+
+    fn install_sheet_bulk_storage_inner(
+        &mut self,
+        sheet_idx: usize,
+        storage: BulkSheetStorage,
+        formulas: HashMap<CellAddress, String>,
+    ) -> Result<(BulkInstallStats, BulkInstallCleanup), InstallError> {
         if self.is_inside_custom_call() {
             return Err(InstallError::MutationDuringCustomCall);
         }
@@ -80,7 +90,7 @@ impl Workbook {
         }
 
         let (primitives_installed, formulas_installed, cleanup) =
-            self.sheets[sheet_idx].bulk_install_storage(primitives, formulas);
+            self.sheets[sheet_idx].bulk_install_prebuilt_storage(storage, formulas);
 
         // OD1: bump the revision so subscribers / projections know the
         // world changed without per-cell notifications.
@@ -158,6 +168,22 @@ impl Workbook {
             HashMap<CellAddress, String>,
         )>,
     ) -> Result<Vec<BulkInstallStats>, InstallError> {
+        let converted = payload
+            .into_iter()
+            .map(|(sheet_idx, primitives, formulas)| {
+                let storage = BulkSheetStorage::from_primitive_map(primitives, &formulas);
+                (sheet_idx, storage, formulas)
+            })
+            .collect();
+        self.install_workbook_bulk_storage(converted)
+    }
+
+    /// Zero-sort variant of [`Self::install_workbook_bulk`] accepting pre-built
+    /// [`BulkSheetStorage`] directly (used by columnar binary decoders).
+    pub fn install_workbook_bulk_storage(
+        &mut self,
+        payload: Vec<(usize, BulkSheetStorage, HashMap<CellAddress, String>)>,
+    ) -> Result<Vec<BulkInstallStats>, InstallError> {
         self.ensure_workbook_unprotected().map_err(|_| InstallError::ProtectedWorkbook)?;
         if self.is_inside_custom_call() {
             return Err(InstallError::MutationDuringCustomCall);
@@ -173,8 +199,8 @@ impl Workbook {
             // 阶段 1 —— 所有表的存储先落地，一格投影都不做。
             let landed = payload
                 .into_iter()
-                .map(|(sheet_idx, primitives, formulas)| {
-                    self.install_sheet_bulk_inner(sheet_idx, primitives, formulas)
+                .map(|(sheet_idx, storage, formulas)| {
+                    self.install_sheet_bulk_storage_inner(sheet_idx, storage, formulas)
                         .map(|(stats, cleanup)| (sheet_idx, stats, cleanup))
                 })
                 .collect::<Result<Vec<_>, InstallError>>();

@@ -23,9 +23,9 @@ export function createHostWorkbookConnection(
   let initialized = false
   let runningHook = false
   return {
-    request(command, payload) {
+    request(command, payload, transfer) {
       try {
-        if (initialized && ['workbook.initialize', 'workbook.openFile', 'workbook.importCells'].includes(command))
+        if (initialized && ['workbook.initialize', 'workbook.openFile', 'workbook.importCells', 'workbook.installColumnar'].includes(command))
           throw new Error('HOST_LIFECYCLE_CLOSED')
         if (command === 'host.configure') {
           controls = validateHostControls(payload as typeof controls)
@@ -46,7 +46,7 @@ export function createHostWorkbookConnection(
             if (approved === false) throw new Error('HOST_COMMAND_CANCELLED')
           } finally { runningHook = false }
         }
-        return transport.request(command, payload)
+        return transport.request(command, payload, transfer)
       } catch (error) { return Promise.reject(error) }
     },
     subscribe: (listener) => transport.subscribe!(listener),

@@ -1,5 +1,13 @@
 export {
   createRustWorkbookConnection,
+  encodeColumnarWorkbookPayload,
+  type RustBulkInstallStats,
+  type RustColumnarBlock,
+  type RustColumnarColumn,
+  type RustColumnarImportPayload,
+  type RustColumnarSheetInput,
+  type RustColumnarSparseFormula,
+  type RustColumnarSparsePrimitive,
   type RustImportCell,
   type RustImportStats,
   type RustClearRangeRequest,

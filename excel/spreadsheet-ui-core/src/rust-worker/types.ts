@@ -7,7 +7,7 @@ export interface WorkerCommand<Payload, Result> {
 export type WorkerCommandMap = object
 
 export interface WorkerLike {
-  postMessage(message: unknown): void
+  postMessage(message: unknown, transfer?: Transferable[]): void
   addEventListener(type: 'message', listener: (event: MessageEvent) => void): void
   removeEventListener(type: 'message', listener: (event: MessageEvent) => void): void
   terminate(): void

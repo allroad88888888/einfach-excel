@@ -75,4 +75,24 @@ export const sheetHandlers: WorkbookHandlers = {
     current.history_clear?.('')
     return stats
   },
+  'workbook.installColumnar': (_context, current, input) => {
+    if (!current.bulk_install_columnar) {
+      throw new Error('Rust columnar bulk install is unavailable.')
+    }
+    const stats = current.bulk_install_columnar(input.buffer)
+    if (input.styledCells?.length) {
+      const styledStats = current.bulk_import_cells(input.styledCells)
+      if (
+        styledStats.accepted !== input.styledCells.length ||
+        styledStats.errors > 0 ||
+        styledStats.rejectedFormulas > 0
+      ) {
+        throw new Error(
+          `Rust styled import accepted ${styledStats.accepted}/${input.styledCells.length} cells`,
+        )
+      }
+    }
+    current.history_clear?.('')
+    return stats
+  },
 }

@@ -202,6 +202,7 @@ pub(crate) use self::array_gate::{expr_may_produce_array, source_may_produce_arr
 pub use self::async_custom::PendingAsyncCustomCall;
 pub(crate) use self::async_custom::ASYNC_CUSTOM_RESULT_CACHE_CAP;
 pub(crate) use self::bulk_install::BulkInstallCleanup;
+pub use self::bulk_install::BulkSheetStorage;
 pub use self::bulk_loader::BulkLoader;
 pub use self::debug_deps::DepGraphStats;
 pub use self::error::SheetError;

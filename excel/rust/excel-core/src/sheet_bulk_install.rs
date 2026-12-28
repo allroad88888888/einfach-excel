@@ -16,6 +16,93 @@ use super::*;
 /// 之所以要把"装存储"和"投影 + 通知"拆成两次调用，是**多表安装**逼出来的：
 /// 一条读别的表的动态数组公式，必须等所有表的存储都落地之后再投影，否则它
 /// 是拿旧世界算出来的几何，而且此后没有任何东西会来纠正它。
+/// Pre-built row-major plain-cell storage for zero-sort bulk installs.
+///
+/// Callers with already row-major data (e.g., columnar binary decoders) build
+/// `CellSlot::Plain` rows directly without allocating an intermediate
+/// `HashMap<CellAddress, Value>` or sorting millions of pairs.
+pub struct BulkSheetStorage {
+    pub(super) cells: RowMajorMap<CellSlot>,
+}
+
+impl Default for BulkSheetStorage {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl BulkSheetStorage {
+    pub fn new() -> Self {
+        Self {
+            cells: RowMajorMap::new(),
+        }
+    }
+
+    pub fn len(&self) -> usize {
+        self.cells.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.cells.is_empty()
+    }
+
+    /// Push a row whose `(col, value)` entries are strictly ascending by `col`.
+    /// When the row does not exist yet (the common fast path), stdlib's
+    /// `BTreeMap::from_iter` bulk-builds the row in linear time. If the row
+    /// already exists (e.g. side-by-side blocks), entries merge in place.
+    pub fn push_sorted_row(&mut self, row: u32, cols: impl IntoIterator<Item = (u32, Value)>) {
+        if let Some(existing) = self.cells.by_row.get_mut(&row) {
+            for (col, value) in cols {
+                if matches!(value, Value::Null) {
+                    if existing.remove(&col).is_some() {
+                        self.cells.len -= 1;
+                    }
+                } else if existing.insert(col, CellSlot::Plain(value)).is_none() {
+                    self.cells.len += 1;
+                }
+            }
+            if existing.is_empty() {
+                self.cells.by_row.remove(&row);
+            }
+            return;
+        }
+        let row_map: BTreeMap<u32, CellSlot> = cols
+            .into_iter()
+            .filter(|(_, value)| !matches!(value, Value::Null))
+            .map(|(col, value)| (col, CellSlot::Plain(value)))
+            .collect();
+        if !row_map.is_empty() {
+            self.cells.len += row_map.len();
+            self.cells.by_row.insert(row, row_map);
+        }
+    }
+
+    /// Insert, overwrite, or clear (`Value::Null`) a single primitive cell.
+    pub fn set_cell(&mut self, addr: CellAddress, value: Value) {
+        if matches!(value, Value::Null) {
+            self.cells.remove(&addr);
+        } else {
+            self.cells.insert(addr, CellSlot::Plain(value));
+        }
+    }
+
+    pub(crate) fn from_primitive_map(
+        primitives: HashMap<CellAddress, Value>,
+        formulas: &HashMap<CellAddress, String>,
+    ) -> Self {
+        let mut prim_pairs: Vec<(CellAddress, CellSlot)> = Vec::with_capacity(primitives.len());
+        for (addr, value) in primitives {
+            if matches!(value, Value::Null) || formulas.contains_key(&addr) {
+                continue;
+            }
+            prim_pairs.push((addr, CellSlot::Plain(value)));
+        }
+        Self {
+            cells: RowMajorMap::from_unsorted_pairs(prim_pairs),
+        }
+    }
+}
+
 pub(crate) struct BulkInstallCleanup {
     pub(super) sub_addrs: Vec<CellAddress>,
     pub(super) retired_atom_ids: Vec<AtomId>,
@@ -95,6 +182,17 @@ impl Sheet {
         primitives: HashMap<CellAddress, Value>,
         formulas: HashMap<CellAddress, String>,
     ) -> (usize, usize, BulkInstallCleanup) {
+        let storage = BulkSheetStorage::from_primitive_map(primitives, &formulas);
+        self.bulk_install_prebuilt_storage(storage, formulas)
+    }
+
+    /// Zero-sort twin of [`Self::bulk_install_storage`]: swaps pre-built
+    /// `BulkSheetStorage` straight into `self.interior.cells` in O(1).
+    pub(crate) fn bulk_install_prebuilt_storage(
+        &mut self,
+        mut storage: BulkSheetStorage,
+        formulas: HashMap<CellAddress, String>,
+    ) -> (usize, usize, BulkInstallCleanup) {
         self.bump_formula_topology_epoch();
         // --- Teardown of previous content ---------------------------------
         // Detach every subscription fanout first so atom destruction below
@@ -137,28 +235,12 @@ impl Sheet {
         // reader stays alive and is retargeted to the new storage below.
         self.prune_all_family_atoms();
 
-        // --- Primitive install ---------------------------------------------
-        // AUDIT B-2 (FIXED): park raw values as `CellSlot::Plain` — zero
-        // store-atom allocations. The atom materializes lazily at the
-        // first `ensure_cell` (write / spill anchor) or subscription
-        // attach for that address; pure reads serve the parked value
-        // directly via `slot_value`, skipping the old addr → AtomId →
-        // Value double lookup. The map itself is bulk-built from sorted
-        // pairs (`from_unsorted_pairs`) instead of paying a random-order
-        // BTreeMap insert per cell.
-        let mut prim_pairs: Vec<(CellAddress, CellSlot)> = Vec::with_capacity(primitives.len());
-        for (addr, value) in primitives {
-            if matches!(value, Value::Null) {
-                continue;
-            }
-            // Formula wins when the same addr appears in both maps.
-            if formulas.contains_key(&addr) {
-                continue;
-            }
-            prim_pairs.push((addr, CellSlot::Plain(value)));
+        // --- Primitive install (O(1) swap; formula wins on overlap) --------
+        for addr in formulas.keys() {
+            storage.cells.remove(addr);
         }
-        let primitives_installed = prim_pairs.len();
-        *self.interior.cells.borrow_mut() = RowMajorMap::from_unsorted_pairs(prim_pairs);
+        let primitives_installed = storage.cells.len();
+        *self.interior.cells.borrow_mut() = storage.cells;
 
         // --- Formula parking (lazy — Phase 2+3 machinery) ------------------
         let formulas_installed = formulas.len();

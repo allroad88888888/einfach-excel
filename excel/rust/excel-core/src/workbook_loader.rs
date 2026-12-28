@@ -222,12 +222,13 @@ impl<'a> WorkbookLoader<'a> {
                     continue;
                 };
                 let mut spill_anchors: Vec<CellAddress> = Vec::new();
-                // Pre-grow the per-sheet formula HashMaps to the known
-                // batch size. Saves ~log2(N) rehashes during the replay
-                // loop below (each rehash is O(current entries), so they
-                // amortize to ~2× the final size in wasted copies on a
-                // cold start).
-                sheet.reserve_for_bulk_install(ops.len());
+                // Pre-grow the per-sheet formula HashMaps only by the actual
+                // formula count in this batch (not plain primitive cells).
+                let formula_hint = ops
+                    .iter()
+                    .filter(|op| matches!(op, WorkbookOp::SetFormula { .. }))
+                    .count();
+                sheet.reserve_for_bulk_install(formula_hint);
                 sheet.bulk_load(|loader| {
                     for op in ops {
                         match op {

@@ -1,5 +1,19 @@
 import type { RustImportCell, RustImportStats } from './import-commands'
 export type { RustImportCell, RustImportStats } from './import-commands'
+import type {
+  RustBulkInstallStats,
+  RustColumnarImportPayload,
+} from './columnar-install'
+export {
+  encodeColumnarWorkbookPayload,
+  type RustBulkInstallStats,
+  type RustColumnarBlock,
+  type RustColumnarColumn,
+  type RustColumnarImportPayload,
+  type RustColumnarSheetInput,
+  type RustColumnarSparseFormula,
+  type RustColumnarSparsePrimitive,
+} from './columnar-install'
 import type { SheetDefaults } from '../runtime/sheet-defaults'
 import type { RustNumberFormatPreview } from './native-number-display'
 import type {
@@ -323,6 +337,10 @@ export interface RustWorkbookCommands
       readonly drawings?: readonly { readonly sheetId: string; readonly drawing: SheetDrawing }[]
     },
     RustImportStats
+  >
+  readonly 'workbook.installColumnar': WorkerCommand<
+    RustColumnarImportPayload,
+    readonly RustBulkInstallStats[]
   >
   readonly 'projection.readVisible': WorkerCommand<
     { readonly request: VisibleProjectionRequest },

@@ -17,6 +17,7 @@ export interface WorkerTransport<Commands extends WorkerCommandMap> {
   request<Name extends keyof Commands & string>(
     command: Name,
     payload: CommandPayload<Commands, Name>,
+    transfer?: readonly Transferable[],
   ): Promise<CommandResult<Commands, Name>>
   subscribe?(listener: (event: unknown) => void): () => void
   dispose(): void
@@ -88,14 +89,15 @@ export function createWorkerTransport<Commands extends WorkerCommandMap>(
       listeners.add(listener)
       return () => { listeners.delete(listener) }
     },
-    request(command, payload) {
+    request(command, payload, transfer) {
       if (disposed) return Promise.reject(Object.assign(new Error('Worker transport has been disposed'), { code: 'WORKER_DISPOSED' }))
       if (workerFailure) return Promise.reject(workerFailure)
       const id = nextRequestId++
       return new Promise((resolve, reject) => {
         pending.set(id, { resolve, reject })
         try {
-          worker.postMessage({ id, command, payload })
+          if (transfer?.length) worker.postMessage({ id, command, payload }, [...transfer])
+          else worker.postMessage({ id, command, payload })
         } catch (error) {
           pending.delete(id)
           reject(Object.assign(new Error(error instanceof Error ? error.message : String(error)),

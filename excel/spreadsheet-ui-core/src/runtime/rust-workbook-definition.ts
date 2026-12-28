@@ -1,4 +1,8 @@
-import type { RustImportCell, RustWorkbookSheetInput } from '../rust-workbook'
+import type {
+  RustColumnarImportPayload,
+  RustImportCell,
+  RustWorkbookSheetInput,
+} from '../rust-workbook'
 import type { WorkerLike } from '../rust-worker'
 import { snapshotSheetDefaults, type SheetDefaults } from './sheet-defaults'
 import { validNativeOutline } from '../outline/native-state'
@@ -28,6 +32,11 @@ export interface RustWorkbookDefinition {
   createImportChunks():
     | Iterable<readonly RustImportCell[]>
     | AsyncIterable<readonly RustImportCell[]>
+  /** Optional zero-copy binary columnar install path bypassing per-cell chunk serialization. */
+  createColumnarImport?():
+    | RustColumnarImportPayload
+    | null
+    | Promise<RustColumnarImportPayload | null>
 }
 
 export interface StartRustWorkbookRuntimeInput {
@@ -270,5 +279,8 @@ export function snapshotRustWorkbookDefinition(
       return Object.freeze({ sheetId: entry.sheetId, drawing: structuredClone(entry.drawing) })
     })) } : {}),
     createImportChunks: () => input.createImportChunks(),
+    ...(input.createColumnarImport
+      ? { createColumnarImport: () => input.createColumnarImport!() }
+      : {}),
   })
 }

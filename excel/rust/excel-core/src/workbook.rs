@@ -20,8 +20,8 @@ use crate::filter::{ColumnFilterRule, FilterApplyReport, FilterError};
 use crate::formula::{parse_formula, Expr, RangeBounds, TableArea};
 use crate::range::CellRange;
 use crate::sheet::{
-    expr_may_produce_array, BulkInstallCleanup, PendingAsyncCustomCall, ProjectedTable, Sheet,
-    SheetError, WorkbookAtomContext,
+    expr_may_produce_array, BulkInstallCleanup, BulkSheetStorage, PendingAsyncCustomCall,
+    ProjectedTable, Sheet, SheetError, WorkbookAtomContext,
 };
 
 #[path = "advanced_conditional_format/mod.rs"]

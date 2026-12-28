@@ -10,7 +10,12 @@ import type {
 } from '../contracts'
 import type { RangeBorderPatch, SetFormatRangeRequest } from '../contracts/format-contracts'
 import type { NativeFunctionCatalog } from '../formula-functions/types'
-import type { RustImportCell, RustImportStats, RustClearRangeRequest } from './commands'
+import type {
+  RustBulkInstallStats,
+  RustClearRangeRequest,
+  RustImportCell,
+  RustImportStats,
+} from './commands'
 import type { RustClipboardCapture, RustClipboardPasteRequest } from './clipboard-commands'
 import type { RustHistoryState } from '../history/rust-history-types'
 import type { SheetVisibilityProjection } from '../viewport/hidden-state'
@@ -333,6 +338,7 @@ export interface WasmWorkbook extends HostWasmCommands, WasmSpillQueries, WasmAd
   rename_sheet(index: number, name: string): boolean
   snapshotCell(sheet: number, addr: string): RustCellSnapshot
   bulk_import_cells(cells: readonly RustImportCell[]): RustImportStats
+  bulk_install_columnar?(bytes: Uint8Array): readonly RustBulkInstallStats[]
   clear_selection?: (request: {
     sheet: number
     sheets?: readonly number[]

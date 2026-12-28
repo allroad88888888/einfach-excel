@@ -9,7 +9,7 @@ export const DEFAULT_HOST_CONTROLS: HostControls = Object.freeze({
 const NON_PERSISTENT = new Set([
   'host.refresh', 'host.calculation',
   'host.configure', 'host.readRanges', 'workbook.initialize', 'workbook.openFile',
-  'workbook.importCells', 'formula.catalog', 'formula.awaitAsync', 'formula.recalculate', 'formula.setCalculationMode', 'formula.setIterativeCalculation',
+  'workbook.importCells', 'workbook.installColumnar', 'formula.catalog', 'formula.awaitAsync', 'formula.recalculate', 'formula.setCalculationMode', 'formula.setIterativeCalculation',
   'customFormula.read', 'notes.read', 'drawings.read', 'media.read', 'media.put', 'comments.read', 'protection.read', 'formula.inspectSpill',
   'workbook.exportFile', 'validation.read', 'validation.listInvalid', 'formula.suggest', 'duplicates.preview',
   'textColumns.preview', 'subtotal.inspect', 'consolidate.preview', 'advancedFilter.previewCopy', 'format.preview', 'sheet.filterValues', 'selection.aggregate',

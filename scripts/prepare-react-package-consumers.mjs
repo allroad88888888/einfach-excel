@@ -104,14 +104,23 @@ for (const relative of [...excelPackages, ...pluginPackages]) {
   packed[manifest.name] = { version: manifest.version, file: path.join(tarballs, filename) }
 }
 
-// 稳在 0.x 演进策略：fixed 核心组升至 0.3.0，react-excel 因 peer >=0.2.0 <1.0.0 保持 0.2.0，
-// 新公开的 xlsx 与 11 个业务插件保持 0.x（首发 0.1.0），不得误升至 1.0.0。
+// 稳在 0.x 演进策略：fixed 核心组保持同版本且留在 0.x（>=0.2.0），react-excel 因 peer
+// >=0.2.0 <1.0.0 保持 0.x，新公开的 xlsx 与 11 个业务插件保持 0.x，不得误升至 1.0.0。
+const uiCoreVersion = packed['@einfach-excel/spreadsheet-ui-core'].version
+const wasmVersion = packed['@einfach-excel/excel-wasm'].version
+const reactVersion = packed['@einfach-excel/react-excel'].version
+const uiCoreMinor = Number(uiCoreVersion.split('.')[1])
 const reactCandidate = await json(path.join(stage, 'excel/react-excel/package.json'))
-if (packed['@einfach-excel/spreadsheet-ui-core'].version !== '0.3.0' ||
-  packed['@einfach-excel/excel-wasm'].version !== '0.3.0' ||
-  packed['@einfach-excel/react-excel'].version !== '0.2.0' ||
+if (!uiCoreVersion.startsWith('0.') ||
+  !Number.isInteger(uiCoreMinor) ||
+  uiCoreMinor < 2 ||
+  wasmVersion !== uiCoreVersion ||
+  !reactVersion.startsWith('0.') ||
   reactCandidate.peerDependencies['@einfach-excel/spreadsheet-ui-core'] !== '>=0.2.0 <1.0.0') {
-  throw new Error(`Unexpected 0.x release plan: ui-core=${packed['@einfach-excel/spreadsheet-ui-core'].version}, react-excel=${packed['@einfach-excel/react-excel'].version}`)
+  throw new Error(
+    `Unexpected 0.x release plan: ui-core=${uiCoreVersion}, wasm=${wasmVersion}, ` +
+    `react-excel=${reactVersion}`,
+  )
 }
 if (!packed['@einfach-excel/xlsx'].version.startsWith('0.')) {
   throw new Error(`@einfach-excel/xlsx left 0.x: ${packed['@einfach-excel/xlsx'].version}`)

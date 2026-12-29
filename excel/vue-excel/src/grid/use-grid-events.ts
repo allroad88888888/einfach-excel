@@ -1,3 +1,4 @@
+import type { AtomState } from '@einfach/core'
 import { useAtomValue, useSetAtom } from '@einfach/vue'
 import {
   activeSplitPaneAtom,
@@ -7,10 +8,12 @@ import {
   formatPainterAtom,
   formulaReferenceActiveAtom,
   hostControlsAtom,
+  mergeRangeAt,
   openCellContextMenuAtom,
   openShiftCellsDialogAtom,
   pointerSessionAtom,
   projectedFreezeAtom,
+  projectionSnapshotAtom,
   runFormatPainterAtom,
   selectCellAtom,
   selectionRangesAtom,
@@ -20,12 +23,23 @@ import {
   updatePointerSelectionAtom,
   viewportGeometrySizesAtom,
   viewportMetricsAtom,
+  type CellCoord,
+  type CellRange,
+  type ProjectionResult,
+  type WorkbookDocumentSheet,
 } from '@einfach-excel/spreadsheet-ui-core'
-import { computed, ref, watch } from 'vue'
+import { computed, onUnmounted, ref, watch } from 'vue'
 import type { WorkbookViewportComposable } from '../composables/use-workbook-viewport'
 import { eventTargetElement, isFocusIdleOrOn } from '../dom/shadow-dom'
+import {
+  useWorkbookCellRectRegistry,
+  useWorkbookHostCallbacks,
+  type WorkbookCellPointerEvent,
+  type WorkbookCellRect,
+} from '../providers/host-events'
 import { useWorkbookUiOptions } from '../providers/ui-options'
-import { useGridGutter } from './grid-gutter'
+import { computeCellClientRect } from './cell-rect'
+import { useGridGutter, type GridGutter } from './grid-gutter'
 import { getGridKeyboardInput, isPrintableCellEntry } from './grid-keyboard-input'
 import { gridZoomOf } from './grid-zoom'
 import { useGridDragAutoscroll } from './use-grid-drag-autoscroll'
@@ -39,9 +53,94 @@ import {
   workbookCellAtViewportPoint,
 } from './workbook-grid-hit-test'
 
+interface ResolvedCellTarget {
+  readonly row: number
+  readonly col: number
+  readonly anchor: CellCoord
+  readonly mergedRange: CellRange | null
+}
+
+interface ViewportPointContext {
+  readonly sheet: WorkbookDocumentSheet
+  readonly scroll: HTMLElement
+  readonly gutter: GridGutter
+  readonly metrics: AtomState<typeof viewportMetricsAtom>
+  readonly sizeOverrides: AtomState<typeof viewportGeometrySizesAtom>
+  readonly freeze: AtomState<typeof projectedFreezeAtom>
+}
+
+function isWithinRange(coord: CellCoord, range: CellRange): boolean {
+  return coord.row >= range.rowStart
+    && coord.row <= range.rowEnd
+    && coord.col >= range.colStart
+    && coord.col <= range.colEnd
+}
+
+function viewportPointToCell(
+  ctx: ViewportPointContext,
+  clientX: number,
+  clientY: number,
+  bounds = ctx.scroll.getBoundingClientRect(),
+): CellCoord | null {
+  const { sheet, scroll, gutter, metrics, sizeOverrides, freeze } = ctx
+  return workbookCellAtViewportPoint({
+    clientX,
+    clientY,
+    bounds,
+    zoom: gridZoomOf(scroll),
+    scrollTop: scroll.scrollTop,
+    scrollLeft: scroll.scrollLeft,
+    rowHeight: metrics.rowHeight,
+    colWidth: metrics.colWidth,
+    colWidths: sizeOverrides.colWidthsBySheet[sheet.id],
+    rowHeaderWidth: gutter.gutter,
+    columnHeaderHeight: gutter.heading,
+    rowCount: sheet.rowCount,
+    colCount: sheet.colCount,
+    rowHeights: sizeOverrides.rowHeightsBySheet[sheet.id],
+    frozenHeight: freeze?.sheetId === sheet.id ? freeze.height : 0,
+    frozenWidth: freeze?.sheetId === sheet.id ? freeze.width : 0,
+  })
+}
+
+function resolveCellTarget(
+  sheet: WorkbookDocumentSheet,
+  coord: CellCoord,
+  result: ProjectionResult | undefined,
+  pointCtx: ViewportPointContext | null,
+  clientX?: number,
+  clientY?: number,
+): ResolvedCellTarget {
+  const mergedRanges = result?.kind === 'visible-window' && result.sheetId === sheet.id
+    ? (result.mergedRanges ?? [])
+    : []
+  const mergedRange = mergeRangeAt(mergedRanges, coord) ?? null
+  const anchor = mergedRange ? { row: mergedRange.rowStart, col: mergedRange.colStart } : coord
+  let raw = coord
+  if (mergedRange && pointCtx && clientX !== undefined && clientY !== undefined) {
+    const bounds = pointCtx.scroll.getBoundingClientRect()
+    if (bounds.width > 0 && bounds.height > 0) {
+      const hit = viewportPointToCell(pointCtx, clientX, clientY, bounds)
+      if (hit && isWithinRange(hit, mergedRange)) raw = hit
+    }
+  }
+  return { row: raw.row, col: raw.col, anchor, mergedRange }
+}
+
+function focusActiveDraftEditor(gridEl: HTMLDivElement | null, source: string): void {
+  const selector = source === 'formula-bar'
+    ? '[data-formula-input="true"]'
+    : '[data-cell-editor] textarea'
+  gridEl?.closest('.workbook')
+    ?.querySelector<HTMLTextAreaElement>(selector)
+    ?.focus({ preventScroll: true })
+}
+
 /** Coordinates scroll echo guard, keyboard navigation, pointer selection, and cell editing. */
 export function useGridEvents(viewport: WorkbookViewportComposable) {
   const uiOptions = useWorkbookUiOptions()
+  const hostCallbacks = useWorkbookHostCallbacks()
+  const cellRectRegistry = useWorkbookCellRectRegistry()
   const activeSheet = useAtomValue(activeWorkbookSheetAtom)
   const selection = useAtomValue(selectionSnapshotAtom)
   const selectionRanges = useAtomValue(selectionRangesAtom)
@@ -53,6 +152,7 @@ export function useGridEvents(viewport: WorkbookViewportComposable) {
   const viewportMetrics = useAtomValue(viewportMetricsAtom)
   const sizeOverrides = useAtomValue(viewportGeometrySizesAtom)
   const freeze = useAtomValue(projectedFreezeAtom)
+  const projection = useAtomValue(projectionSnapshotAtom)
 
   const runPainter = useSetAtom(runFormatPainterAtom)
   const dispatchGridKeyboard = useSetAtom(dispatchGridCellKeyboardInputAtom)
@@ -73,6 +173,75 @@ export function useGridEvents(viewport: WorkbookViewportComposable) {
   const focusGrid = () => gridRef.value?.focus({ preventScroll: true })
   const hasSheet = computed(() => activeSheet.value !== null)
   const activeSheetId = computed(() => activeSheet.value?.id ?? '')
+  let lastHoverKey: string | null = null
+
+  const pointContextFor = (sheet: WorkbookDocumentSheet): ViewportPointContext | null => {
+    const scroll = scrollRef.value
+    if (!scroll) return null
+    return {
+      sheet,
+      scroll,
+      gutter: gutterState.value,
+      metrics: viewportMetrics.value,
+      sizeOverrides: sizeOverrides.value,
+      freeze: freeze.value,
+    }
+  }
+
+  const cellRectFor = (row: number, col: number, range?: CellRange): WorkbookCellRect | null => {
+    const sheet = activeSheet.value
+    if (!sheet) return null
+    const f = freeze.value
+    const { gutter, heading } = gutterState.value
+    return computeCellClientRect({
+      scrollEl: scrollRef.value,
+      sheetId: sheet.id,
+      rowCount: sheet.rowCount,
+      colCount: sheet.colCount,
+      row,
+      col,
+      range,
+      metrics: viewportMetrics.value,
+      sizeOverrides: sizeOverrides.value,
+      frozenRows: f?.sheetId === sheet.id ? f.rows : 0,
+      frozenCols: f?.sheetId === sheet.id ? f.cols : 0,
+      gutter,
+      heading,
+    })
+  }
+  onUnmounted(cellRectRegistry.register(cellRectFor))
+
+  const resolveCell = (
+    sheet: WorkbookDocumentSheet,
+    coord: CellCoord,
+    clientX?: number,
+    clientY?: number,
+  ) =>
+    resolveCellTarget(
+      sheet,
+      coord,
+      projection.value.result,
+      pointContextFor(sheet),
+      clientX,
+      clientY,
+    )
+
+  const buildPointerEvent = (
+    sheet: WorkbookDocumentSheet,
+    target: ResolvedCellTarget,
+    event: MouseEvent | PointerEvent,
+  ): WorkbookCellPointerEvent => ({
+    sheetId: sheet.id,
+    row: target.row,
+    col: target.col,
+    anchor: target.anchor,
+    mergedRange: target.mergedRange,
+    selection: selection.value,
+    rect: cellRectFor(target.anchor.row, target.anchor.col, target.mergedRange ?? undefined),
+    clientX: event.clientX,
+    clientY: event.clientY,
+    event,
+  })
 
   const pointerHandlers = useGridPointerSelection({
     enabled: hasSheet,
@@ -80,40 +249,17 @@ export function useGridEvents(viewport: WorkbookViewportComposable) {
     getCellCoord: (event) => workbookCellAt(event, scrollRef.value),
   })
 
-  const updateSelectionAtPoint = ({ clientX, clientY }: { clientX: number; clientY: number }) => {
-    const sheet = activeSheet.value
-    if (sheet === null) return
-    const scroll = scrollRef.value
-    const { gutter, heading } = gutterState.value
-    const f = freeze.value
-    const coord = workbookCellAtPoint(clientX, clientY, scroll)
-      ?? (scroll === null
-        ? null
-        : workbookCellAtViewportPoint({
-            clientX,
-            clientY,
-            bounds: scroll.getBoundingClientRect(),
-            zoom: gridZoomOf(scroll),
-            scrollTop: scroll.scrollTop,
-            scrollLeft: scroll.scrollLeft,
-            rowHeight: viewportMetrics.value.rowHeight,
-            colWidth: viewportMetrics.value.colWidth,
-            colWidths: sizeOverrides.value.colWidthsBySheet[sheet.id],
-            rowHeaderWidth: gutter,
-            columnHeaderHeight: heading,
-            rowCount: sheet.rowCount,
-            colCount: sheet.colCount,
-            rowHeights: sizeOverrides.value.rowHeightsBySheet[sheet.id],
-            frozenHeight: f?.sheetId === sheet.id ? f.height : 0,
-            frozenWidth: f?.sheetId === sheet.id ? f.width : 0,
-          }))
-    if (coord !== null) updatePointerSelection({ sheetId: sheet.id, coord })
-  }
-
   const dragAutoscroll = useGridDragAutoscroll({
     enabled: hasSheet,
     scrollRef,
-    onStep: updateSelectionAtPoint,
+    onStep: ({ clientX, clientY }) => {
+      const sheet = activeSheet.value
+      if (sheet === null) return
+      const ctx = pointContextFor(sheet)
+      const coord = workbookCellAtPoint(clientX, clientY, scrollRef.value)
+        ?? (ctx ? viewportPointToCell(ctx, clientX, clientY) : null)
+      if (coord !== null) updatePointerSelection({ sheetId: sheet.id, coord })
+    },
   })
 
   watch(pointer, (session) => {
@@ -130,14 +276,8 @@ export function useGridEvents(viewport: WorkbookViewportComposable) {
     if (sheet === null || editingSession.value.source !== null) return
 
     const readOnly = controls.value.readOnly
-    if (
-      !readOnly
-      && painter.value.mode === 'idle'
-      && !pickingReference.value
-      && !event.isComposing
-      && !event.altKey
-      && (event.ctrlKey || event.metaKey)
-    ) {
+    const primaryMod = (event.ctrlKey || event.metaKey) && !event.altKey
+    if (!readOnly && painter.value.mode === 'idle' && !pickingReference.value && primaryMod) {
       const insert = event.key === '+'
         || (event.shiftKey && (event.key === '=' || event.code === 'Equal'))
       const remove = !event.shiftKey && (event.key === '-' || event.code === 'Minus')
@@ -147,8 +287,7 @@ export function useGridEvents(viewport: WorkbookViewportComposable) {
         return
       }
     }
-
-    if (painter.value.mode !== 'idle' && !event.isComposing) {
+    if (painter.value.mode !== 'idle') {
       if (event.key === 'Enter') {
         event.preventDefault()
         void runPainter('apply')
@@ -159,22 +298,12 @@ export function useGridEvents(viewport: WorkbookViewportComposable) {
         return
       }
     }
-    if (
-      (event.ctrlKey || event.metaKey)
-      && !event.altKey
-      && !event.shiftKey
-      && (event.key === 'PageUp' || event.key === 'PageDown')
-    ) {
+    if (primaryMod && !event.shiftKey && (event.key === 'PageUp' || event.key === 'PageDown')) {
       event.preventDefault()
       void switchAdjacentSheet(event.key === 'PageUp' ? 'previous' : 'next')
       return
     }
-    if (
-      readOnly
-      && (event.ctrlKey || event.metaKey)
-      && !event.altKey
-      && ['z', 'y'].includes(event.key.toLowerCase())
-    ) {
+    if (readOnly && primaryMod && ['z', 'y'].includes(event.key.toLowerCase())) {
       event.preventDefault()
       return
     }
@@ -192,7 +321,6 @@ export function useGridEvents(viewport: WorkbookViewportComposable) {
       ),
     })
     if (keyboard === null) return
-
     event.preventDefault()
     dispatchGridKeyboard({
       sheetId: sheet.id,
@@ -210,13 +338,47 @@ export function useGridEvents(viewport: WorkbookViewportComposable) {
       setActiveSplitPane(null)
       focusGrid()
     }
-    if (!pointerHandlers.onPointerDown(event)) return
-    if (event.button === 0 && event.isPrimary !== false) dragAutoscroll.start(event)
+    const started = pointerHandlers.onPointerDown(event)
+    const sheet = activeSheet.value
+    if (sheet && event.button === 0 && hostCallbacks.value.onCellClick) {
+      const target = resolveCell(sheet, coord, event.clientX, event.clientY)
+      hostCallbacks.value.onCellClick(buildPointerEvent(sheet, target, event))
+    }
+    if (started && event.button === 0 && event.isPrimary !== false) dragAutoscroll.start(event)
   }
 
   const onPointerMove = (event: PointerEvent) => {
     pointerHandlers.onPointerMove(event)
     dragAutoscroll.track(event)
+    if (!hostCallbacks.value.onCellHover) return
+    const sheet = activeSheet.value
+    const coord = sheet ? workbookCellAt(event, scrollRef.value) : null
+    const target = sheet && coord ? resolveCell(sheet, coord, event.clientX, event.clientY) : null
+    const nextKey = sheet && target ? `${sheet.id}:${target.row}:${target.col}` : null
+    if (nextKey === lastHoverKey) return
+    lastHoverKey = nextKey
+    if (!sheet || !target) {
+      hostCallbacks.value.onCellHover(null)
+      return
+    }
+    const rect = cellRectFor(target.anchor.row, target.anchor.col, target.mergedRange ?? undefined)
+    hostCallbacks.value.onCellHover({
+      sheetId: sheet.id,
+      row: target.row,
+      col: target.col,
+      anchor: target.anchor,
+      mergedRange: target.mergedRange,
+      rect,
+      clientX: event.clientX,
+      clientY: event.clientY,
+    })
+  }
+
+  const onPointerLeave = () => {
+    if (lastHoverKey !== null) {
+      lastHoverKey = null
+      hostCallbacks.value.onCellHover?.(null)
+    }
   }
 
   const onPointerUp = (event: PointerEvent) => {
@@ -230,14 +392,29 @@ export function useGridEvents(viewport: WorkbookViewportComposable) {
   }
 
   const onContextMenu = (event: MouseEvent) => {
-    if (uiOptions.value.contextMenu === false) return
     const sheet = activeSheet.value
     const coord = workbookCellAt(event, scrollRef.value)
     if (sheet === null || coord === null) return
-    if (!isCoordInRanges(coord, selectionRanges.value)) {
-      selectCell({ sheetId: sheet.id, coord, extend: false })
+    const target = resolveCell(sheet, coord, event.clientX, event.clientY)
+    if (!isCoordInRanges(target.anchor, selectionRanges.value)) {
+      selectCell({ sheetId: sheet.id, coord: target.anchor, extend: false })
     }
-    if (openContextMenu({ x: event.clientX, y: event.clientY })) event.preventDefault()
+    if (hostCallbacks.value.onCellContextMenu) {
+      hostCallbacks.value.onCellContextMenu(buildPointerEvent(sheet, target, event))
+      if (event.defaultPrevented) return
+    }
+    if (uiOptions.value.contextMenu === false) return
+    if (
+      openContextMenu({
+        x: event.clientX,
+        y: event.clientY,
+        sheetId: sheet.id,
+        row: target.row,
+        col: target.col,
+      })
+    ) {
+      event.preventDefault()
+    }
   }
 
   const onDoubleClick = (event: MouseEvent) => {
@@ -245,7 +422,6 @@ export function useGridEvents(viewport: WorkbookViewportComposable) {
     if (
       sheet === null
       || viewport.retained.value
-      || controls.value.readOnly
       || pickingReference.value
       || painter.value.mode !== 'idle'
     ) {
@@ -253,21 +429,22 @@ export function useGridEvents(viewport: WorkbookViewportComposable) {
     }
     const cell = workbookCellAt(event, scrollRef.value)
     if (cell === null) return
+    if (hostCallbacks.value.onCellDblClick) {
+      const target = resolveCell(sheet, cell, event.clientX, event.clientY)
+      hostCallbacks.value.onCellDblClick(buildPointerEvent(sheet, target, event))
+    }
+    if (controls.value.readOnly) return
     setActiveSplitPane(null)
     const frame = event.currentTarget instanceof HTMLElement ? event.currentTarget : null
     const isCurrent = () => Boolean(frame?.isConnected) && isFocusIdleOrOn(frame, gridRef.value)
     const restoreDraftFocus = (started: boolean) => {
-      if (started || !isCurrent() || editingSession.value.source === null) return
-      const selector = editingSession.value.source.source === 'formula-bar'
-        ? '[data-formula-input="true"]'
-        : '[data-cell-editor] textarea'
-      gridRef.value?.closest('.workbook')
-        ?.querySelector<HTMLTextAreaElement>(selector)
-        ?.focus({ preventScroll: true })
+      const source = editingSession.value.source?.source
+      if (!started && isCurrent() && source) focusActiveDraftEditor(gridRef.value, source)
     }
     const started = startCellEditing({
       sheetId: sheet.id,
       cell,
+      trigger: 'dblclick',
       waitForPending: true,
       isCurrent,
     })
@@ -284,6 +461,7 @@ export function useGridEvents(viewport: WorkbookViewportComposable) {
     onKeyDown,
     onPointerCancel,
     onPointerDown,
+    onPointerLeave,
     onPointerMove,
     onPointerUp,
     onScroll,

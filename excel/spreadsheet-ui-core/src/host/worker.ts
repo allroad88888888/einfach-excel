@@ -101,11 +101,14 @@ export function installHostWorkerGateway(context: WorkerHostContext,
         ? (message.payload as WriteWorkbookCellsInput).source ?? 'api' : 'user',
       kind: message.command === 'host.execute'
         ? `host.${(message.payload as WorkbookOperation).type}` : message.command,
-      changes: fact.changes.map(({ sheetKey, ranges }) => {
+      changes: fact.changes.map(({ sheetKey, ranges, cells }) => {
         const sheetId = sheets.get(sheetKey)
         if (!sheetId) throw new Error(`Unknown native mutation sheet: ${sheetKey}`)
-        return { sheetId, ranges }
+        return Array.isArray(cells) && cells.length > 0
+          ? { sheetId, ranges, cells }
+          : { sheetId, ranges }
       }),
+      ...(fact.cellsTruncated === true ? { cellsTruncated: true } : {}),
     }
     if (!post({ type: 'event', event })) throw new Error('Workbook change notification could not be posted.')
     lastSequence = fact.sequence

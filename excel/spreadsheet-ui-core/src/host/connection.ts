@@ -6,6 +6,10 @@ import { assertHostOperationAllowed } from './policy'
 import type { WorkbookOperation } from './operation-types'
 import { immutableCommandPayload, type WorkbookHooks } from './hooks'
 import { isPersistentHostCommand } from './policy'
+import {
+  resolveBeforeChangeSummary,
+  type BeforeChangeResolutionContext,
+} from './before-change-targets'
 
 let nextConnectionId = 1
 const identities = new WeakMap<object, string>()
@@ -17,7 +21,11 @@ export function workbookConnectionId(connection: object): string {
 
 /** 每条公开请求先过相同权限门；Worker 会再次检查，不能依赖 UI 是否禁用。 */
 export function createHostWorkbookConnection(
-  workerFactory: () => WorkerLike, beforeChange?: WorkbookHooks['beforeChange']): RustWorkbookConnection {
+  workerFactory: () => WorkerLike,
+  beforeChange?: WorkbookHooks['beforeChange'],
+  resolveContext?: () => BeforeChangeResolutionContext,
+  hasBeforeChange?: () => boolean,
+): RustWorkbookConnection {
   const transport = createWorkerTransport<RustWorkbookCommands>(workerFactory)
   let controls = DEFAULT_HOST_CONTROLS
   let initialized = false
@@ -33,14 +41,24 @@ export function createHostWorkbookConnection(
         }
         assertHostCommandAllowed(controls, command)
         if (command === 'host.execute') assertHostOperationAllowed(controls, payload as WorkbookOperation)
-        if (beforeChange && isPersistentHostCommand(command)) {
+        if (
+          beforeChange &&
+          (!hasBeforeChange || hasBeforeChange()) &&
+          isPersistentHostCommand(command)
+        ) {
           if (runningHook) throw new Error('HOST_HOOK_REENTRANT')
           runningHook = true
           try {
-            const approved = beforeChange(Object.freeze({ command,
+            const summary = resolveBeforeChangeSummary(command, payload, resolveContext?.())
+            const approved = beforeChange(Object.freeze({
+              command,
+              kind: summary.kind,
               source: command.startsWith('host.') ? 'api'
                 : command === 'history.apply' ? 'history' : 'user',
-              payload: immutableCommandPayload(payload) }))
+              targets: summary.targets,
+              targetsComplete: summary.targetsComplete,
+              payload: immutableCommandPayload(payload),
+            }))
             if (approved !== undefined && typeof approved !== 'boolean')
               throw new Error('HOST_HOOK_MUST_BE_SYNCHRONOUS')
             if (approved === false) throw new Error('HOST_COMMAND_CANCELLED')

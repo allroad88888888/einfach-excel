@@ -44,6 +44,10 @@ impl MergeChange {
         Ok(())
     }
 
+    pub(super) fn snapshots(&self) -> Option<(&HistorySnapshot, &HistorySnapshot)> {
+        self.before.as_ref().zip(self.after.as_ref())
+    }
+
     pub(super) fn retained_bytes(&self) -> usize {
         self.before
             .as_ref()

@@ -1,6 +1,7 @@
 import { useAtomValue } from '@einfach/vue'
 import {
   activeWorkbookSheetAtom,
+  directionalFillFeedbackAtom,
   dragMoveFeedbackAtom,
   formatPainterAtom,
   multiRangeSelectionFeedbackAtom,
@@ -39,6 +40,7 @@ export const WorkbookFooter = defineComponent({
     const mutation = useAtomValue(selectionMutationFeedbackAtom)
     const selectionError = useAtomValue(multiRangeSelectionFeedbackAtom)
     const dragMove = useAtomValue(dragMoveFeedbackAtom)
+    const fillFeedback = useAtomValue(directionalFillFeedbackAtom)
     const filePanel = useAtomValue(workbookFilePanelAtom)
 
     return () => {
@@ -52,6 +54,7 @@ export const WorkbookFooter = defineComponent({
       const clip = clipboard.value
       const mut = mutation.value
       const dm = dragMove.value
+      const fill = fillFeedback.value
 
       return h('footer', { class: 'workbook-footer' }, [
         selectionError.value
@@ -85,6 +88,17 @@ export const WorkbookFooter = defineComponent({
                 'aria-label': uiText(locale, 'moveCellsError'),
               },
               translateWorkbookFeedback(locale, dm.error),
+            )
+          : null,
+        fill.error
+          ? h(
+              'div',
+              {
+                class: 'selection-limit-note sheet-command-error',
+                role: 'alert',
+                'aria-label': uiText(locale, 'fillError'),
+              },
+              translateWorkbookFeedback(locale, fill.error),
             )
           : null,
         mut.busy

@@ -17,6 +17,19 @@ export interface RawWorkbookCell {
   readonly value: RawCellValue
 }
 
+export interface RawCellSnapshot {
+  readonly input: string
+  readonly formula?: string
+  readonly value: RawCellValue
+}
+
+export interface WorkbookCellDiff {
+  readonly row: number
+  readonly col: number
+  readonly before: RawCellSnapshot | null
+  readonly after: RawCellSnapshot | null
+}
+
 export interface WorkbookRangeTarget { readonly sheetId: string; readonly range: CellRange }
 export interface ReadWorkbookRangesInput { readonly targets: readonly WorkbookRangeTarget[] }
 export interface RawWorkbookRange extends WorkbookRangeTarget {
@@ -59,7 +72,12 @@ export interface WorkbookChangeEvent {
   readonly source: 'user' | 'api' | 'import' | 'refresh' | 'history'
   readonly kind: string
   /** 空 ranges 表示表元数据；空 changes 由 kind 区分全簿目录变化与换簿。 */
-  readonly changes: readonly { readonly sheetId: string; readonly ranges: readonly CellRange[] }[]
+  readonly changes: readonly {
+    readonly sheetId: string
+    readonly ranges: readonly CellRange[]
+    readonly cells?: readonly WorkbookCellDiff[]
+  }[]
+  readonly cellsTruncated?: boolean
 }
 
 export type DateInputOrder = 'YMD' | 'MDY' | 'DMY'
@@ -83,7 +101,12 @@ export interface HostCommands {
 
 export interface NativeMutationState {
   readonly sequence: number
-  readonly changes: readonly { readonly sheetKey: string; readonly ranges: readonly CellRange[] }[]
+  readonly changes: readonly {
+    readonly sheetKey: string
+    readonly ranges: readonly CellRange[]
+    readonly cells?: readonly WorkbookCellDiff[]
+  }[]
+  readonly cellsTruncated?: boolean
 }
 export interface HostWasmCommands {
   readonly set_date_input_order?: (order: DateInputOrder) => void

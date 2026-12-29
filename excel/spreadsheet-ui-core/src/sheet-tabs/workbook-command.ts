@@ -1,6 +1,6 @@
 import { atom } from '@einfach/core'
 import { commitCellEditingAtom } from '../editing/commit-cell-editing'
-import { editingDraftAtom, editingSessionAtom } from '../editing/session-atoms'
+import { editingSessionAtom } from '../editing/session-atoms'
 import { activeEditingCommitTicketAtom } from '../editing/commit-state'
 import { formulaReferenceSessionBackingAtom } from '../formula-reference/state'
 import { systemClipboardFeedbackAtom } from '../clipboard/system-clipboard-command'
@@ -19,14 +19,15 @@ import {
 } from '../runtime/workbook-document'
 import { groupedSheetIdsBackingAtom } from '../runtime/sheet-view-state'
 import { activateWorkbookSheetAtom } from '../runtime/activate-workbook-sheet'
-import { applySheetTabSwitch, type SheetTabSelectMode } from '../sheet-management/grouping'
+import type { SheetTabSelectMode } from '../sheet-management/grouping'
+import { sheetSwitchPendingAtom } from './switch-guard'
+import { switchFormulaReferenceSheet, switchWorkbookTabSheet } from './switch-command'
 import { rustHistoryPanelAtom } from '../history/rust-history-command'
 import { selectionStructureFeedbackAtom } from '../toolbar/selection-structure-state'
 import { selectionMergeFeedbackAtom } from '../toolbar/selection-merge-state'
 import { dispatchSheetTabIntentAtom } from './basic-commands'
 import { nextSheetTabName } from './metadata'
 import { sheetTabsAtom } from './state'
-import { selectionSnapshotAtom } from '../selection'
 import { closeSheetTabMenuAtom } from '../sheet-management/ui-state'
 
 export type WorkbookSheetCommand =
@@ -43,6 +44,7 @@ export type WorkbookSheetCommand =
       readonly operation: 'switch'
       readonly sheetId: string
       readonly mode?: SheetTabSelectMode
+      readonly switchSource?: 'tab' | 'keyboard'
     }
   | { readonly operation: 'begin-rename'; readonly sheetId: string }
   | { readonly operation: 'change-name'; readonly name: string }
@@ -55,6 +57,7 @@ export const runWorkbookSheetCommandAtom = atom(
     let state = get(sheetTabsAtom)
     if (
       !connection ||
+      get(sheetSwitchPendingAtom) ||
       get(activeEditingCommitTicketAtom) !== null ||
       state.mutation ||
       get(systemClipboardFeedbackAtom).busy ||
@@ -115,19 +118,7 @@ export const runWorkbookSheetCommandAtom = atom(
     if ((reference || (editing.source && editing.source.sheetId !== active.id)) &&
       input.operation !== 'switch') return false
     if (reference && input.operation === 'switch') {
-      if (target.id === active.id) return true
-      if (!editing.source) return false
-      // 格内输入在另一张表上没有对应位置；共用公式栏继续编辑同一份草稿。
-      set(editingDraftAtom, { draft: editing.draft, source: 'formula-bar' })
-      set(activateWorkbookSheetAtom, target, { reference: true })
-      set(formulaReferenceSessionBackingAtom, {
-        ...reference, sheetId: target.id, anchorCell: get(selectionSnapshotAtom).activeCell,
-        pickAnchor: null, pickFocus: null, dragging: false,
-      })
-      set(sheetTabsAtom, {
-        ...get(sheetTabsAtom), rename: null, error: null, deleteConfirmation: null,
-      })
-      return true
+      return switchFormulaReferenceSheet(get, set, connection, active, target, reference, input)
     }
 
     // 切换前沿用原提交命令；错误保留草稿，不让它写到下一个工作表。
@@ -158,8 +149,7 @@ export const runWorkbookSheetCommandAtom = atom(
       return true
     }
     if (input.operation === 'switch') {
-      // 同表的临时引用浏览也需回到普通视图；支持普通切换、Ctrl/Cmd 切换分组与 Shift 连续分组。
-      return applySheetTabSwitch(get, set, target, input.mode ?? 'single')
+      return switchWorkbookTabSheet(get, set, connection, active, target, input)
     }
     const rename = get(sheetTabsAtom).rename
     if (input.operation === 'rename' && !rename) return false

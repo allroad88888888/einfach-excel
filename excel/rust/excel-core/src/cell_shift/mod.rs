@@ -169,6 +169,14 @@ impl CellShiftChange {
         indices.into_iter().collect()
     }
 
+    pub(crate) fn cell_snapshots(&self) -> (&HistorySnapshot, &HistorySnapshot) {
+        (&self.cells.0, &self.cells.1)
+    }
+
+    pub(crate) fn formula_changes(&self) -> &[FormulaSourceChange] {
+        &self.formulas
+    }
+
     pub(crate) fn mutation_ranges(&self) -> Vec<(usize, Option<CellRange>)> {
         crate::host::changed_ranges(&self.cells.0, &self.cells.1)
             .into_iter()

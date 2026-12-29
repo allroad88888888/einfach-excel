@@ -32,10 +32,23 @@ struct HostReadResultJSON {
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct HostMutationChangeJSON { sheet_key: String, ranges: Vec<HostRangeJSON> }
+struct HostMutationChangeJSON {
+    sheet_key: String,
+    ranges: Vec<HostRangeJSON>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    cells: Vec<einfach_excel_core::host::HostCellDiff>,
+}
+
+fn host_is_false(v: &bool) -> bool { !*v }
 
 #[derive(Serialize)]
-struct HostMutationJSON { sequence: u64, changes: Vec<HostMutationChangeJSON> }
+#[serde(rename_all = "camelCase")]
+struct HostMutationJSON {
+    sequence: u64,
+    changes: Vec<HostMutationChangeJSON>,
+    #[serde(skip_serializing_if = "host_is_false")]
+    cells_truncated: bool,
+}
 
 #[wasm_bindgen]
 impl WasmWorkbook {
@@ -66,14 +79,81 @@ impl WasmWorkbook {
     }
 
     pub fn host_mutation_state(&self) -> Result<JsValue, JsValue> {
+        self.host_mutation_json()
+            .serialize(&serde_wasm_bindgen::Serializer::json_compatible())
+            .map_err(|error| JsValue::from_str(&error.to_string()))
+    }
+}
+
+impl WasmWorkbook {
+    fn host_mutation_json(&self) -> HostMutationJSON {
         let fact = self.history.last_mutation();
-        let result = HostMutationJSON {
+        HostMutationJSON {
             sequence: self.history.mutation_sequence(),
-            changes: fact.map(|fact| fact.changes.iter().map(|(key, ranges)| HostMutationChangeJSON {
-                sheet_key: key.to_string(),
-                ranges: ranges.iter().copied().map(HostRangeJSON::from_range).collect(),
+            changes: fact.map(|fact| fact.changes.iter().map(|(key, ranges)| {
+                let cells = fact.cell_diffs.iter()
+                    .find(|(diff_key, _)| diff_key == key)
+                    .map(|(_, diffs)| diffs.clone())
+                    .unwrap_or_default();
+                HostMutationChangeJSON {
+                    sheet_key: key.to_string(),
+                    ranges: ranges.iter().copied().map(HostRangeJSON::from_range).collect(),
+                    cells,
+                }
             }).collect()).unwrap_or_default(),
-        };
-        serde_wasm_bindgen::to_value(&result).map_err(|error| JsValue::from_str(&error.to_string()))
+            cells_truncated: fact.is_some_and(|fact| fact.cells_truncated),
+        }
+    }
+}
+
+#[cfg(test)]
+mod host_mutation_wire_tests {
+    use super::*;
+
+    #[test]
+    fn host_mutation_json_contract_omits_empty_cells_and_false_truncated() {
+        let mut wb = WasmWorkbook::new();
+        let initial = serde_json::to_value(wb.host_mutation_json()).unwrap();
+        assert_eq!(initial, serde_json::json!({ "sequence": 0, "changes": [] }));
+
+        // Format-only edit omits `cells` and `cellsTruncated`.
+        let patch = CellStyle { bold: Some(true), ..CellStyle::default() };
+        let r = CellRange::single(CellAddress::new(0, 0));
+        wb.history.patch_format_selection(&mut wb.workbook, 0, &[(r, StyleScope::Cell)], patch).unwrap();
+        let fmt_json = serde_json::to_value(wb.host_mutation_json()).unwrap();
+        assert!(fmt_json.get("cellsTruncated").is_none());
+        assert!(fmt_json["changes"][0].get("cells").is_none());
+
+        // Cell value edit includes `cells` with `before: null` and omits `cellsTruncated`.
+        wb.history.set_cell_input(&mut wb.workbook, 0, "A1", "42").unwrap();
+        let edit_json = serde_json::to_value(wb.host_mutation_json()).unwrap();
+        assert!(edit_json.get("cellsTruncated").is_none());
+        assert_eq!(edit_json["changes"][0]["cells"], serde_json::json!([{
+            "row": 0, "col": 0, "before": null,
+            "after": { "input": "42", "value": { "kind": "number", "value": 42.0 } }
+        }]));
+
+        // Undo reverses before/after polarity.
+        wb.history.undo(&mut wb.workbook).unwrap();
+        let undo_json = serde_json::to_value(wb.host_mutation_json()).unwrap();
+        assert_eq!(undo_json["changes"][0]["cells"], serde_json::json!([{
+            "row": 0, "col": 0,
+            "before": { "input": "42", "value": { "kind": "number", "value": 42.0 } },
+            "after": null
+        }]));
+
+        // Truncation sets `cellsTruncated: true`.
+        let cap = einfach_excel_core::host::MAX_DIFF_CELLS;
+        for row in 0..=cap as u32 {
+            wb.workbook.set_cell(0, &CellAddress::new(row, 1).to_string(), Value::Number(1.0));
+        }
+        wb.history.clear_selection(
+            &mut wb.workbook, 0,
+            &[(CellRange::new(CellAddress::new(0, 1), CellAddress::new(cap as u32 + 10, 1)), StyleScope::Cell)],
+            einfach_excel_core::workbook_history::ClearSelectionMode::Contents,
+        ).unwrap();
+        let trunc_json = serde_json::to_value(wb.host_mutation_json()).unwrap();
+        assert_eq!(trunc_json["cellsTruncated"], serde_json::json!(true));
+        assert_eq!(trunc_json["changes"][0]["cells"].as_array().unwrap().len(), cap);
     }
 }

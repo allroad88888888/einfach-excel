@@ -1,4 +1,5 @@
-export type { RawCellValue, RawWorkbookCell, RawWorkbookRange, WorkbookChangeEvent,
+export type { RawCellValue, RawCellSnapshot, RawWorkbookCell, RawWorkbookRange,
+  WorkbookCellDiff, WorkbookChangeEvent,
   DateInputOrder, HostControls, HostCommandError, HostCommandFailure,
   ReadWorkbookRangesInput, ReadWorkbookRangesResult,
   WriteWorkbookCellsInput, WriteWorkbookCellsResult, ConfigureHostControlsResult,
@@ -9,11 +10,36 @@ export { exportWorkbookSnapshotAtom, openWorkbookSnapshotAtom } from './snapshot
 
 export * from './display-range'
 export type { WorkbookOperation, WorkbookOperationResult, WorkbookTarget } from './operation-types'
+export type { NativeProtectionChange } from '../rust-workbook/protection/commands'
 export { executeWorkbookOperationAtom } from './operations'
-export { configureWorkbookHooksAtom } from './hooks'
-export type { WorkbookHooks, WorkbookBeforeChange } from './hooks'
+export {
+  configureWorkbookHooksAtom,
+  configurePresentationHooksAtom,
+  presentationHooksAtom,
+} from './hooks'
+export type {
+  WorkbookHooks,
+  WorkbookBeforeChange,
+  WorkbookBeforeChangeTarget,
+  WorkbookEditTrigger,
+  WorkbookBeforeBeginEdit,
+  WorkbookBeforeSheetSwitch,
+  WorkbookBeforePaste,
+  WorkbookBeforePasteResult,
+} from './hooks'
+export {
+  resolveBeforeChangeSummary,
+  type BeforeChangeResolutionContext,
+  type BeforeChangeSummary,
+} from './before-change-targets'
 export { createWorkbookApi, type WorkbookApi } from './api'
-export { controlWorkbookViewAtom, type WorkbookViewAction } from './view'
+export {
+  controlWorkbookViewAtom,
+  activateWorkbookSheetGuardedAtom,
+  type WorkbookViewAction,
+  type WorkbookViewResult,
+  type ActivateWorkbookSheetGuardedInput,
+} from './view'
 export {
   findWorkbookAtom, readWorkbookDrawingsAtom, type FindWorkbookResult,
   type ReadWorkbookDrawingsResult,

@@ -25,11 +25,21 @@ import { sheetProtectionAtom } from '../protection/source-atoms'
 import { isCoordUnlocked } from '../protection/range-coverage'
 import { splitPaneProjectionsAtom } from '../viewport/split-window-state'
 import { clearLockedEditFeedbackForCellAtom, reportLockedEditFeedbackAtom } from './locked-edit-feedback'
+import { hostControlsAtom } from '../host/state'
+import {
+  presentationHooksAtom,
+  workbookHooksAtom,
+  type WorkbookBeforeBeginEdit,
+  type WorkbookEditTrigger,
+  type WorkbookHooks,
+} from '../host/hooks'
 
 export interface StartCellEditingFromProjectionInput {
   readonly sheetId: string
   readonly cell: CellCoord
   readonly source?: EditingInputSource
+  readonly trigger?: WorkbookEditTrigger
+  readonly bypassBeforeBeginEdit?: boolean
   readonly initialDraft?: string
   /** 双击发生在失焦提交期间时，等待这笔已有写入，不自动重试。 */
   readonly waitForPending?: boolean
@@ -70,6 +80,7 @@ function startFromProjection(
   set: Setter,
   input: StartCellEditingFromProjectionInput,
 ): boolean {
+  if (get(hostControlsAtom).readOnly) return false
   const session = get(editingSessionAtom)
   // 新编辑不能覆盖未保存的草稿；拒绝后再次双击应回到原格供修正或取消。
   if (session.source !== null) {
@@ -136,6 +147,29 @@ function startFromProjection(
       })
     return false
   }
+  if (input.bypassBeforeBeginEdit !== true) {
+    const presHook = get(presentationHooksAtom).beforeBeginEdit
+    const hostHook = get(workbookHooksAtom).beforeBeginEdit
+    if (presHook || hostHook) {
+      const trigger: WorkbookEditTrigger =
+        input.trigger ??
+        (input.source === 'formula-bar'
+          ? 'formula-bar'
+          : input.source === 'keyboard'
+            ? 'keyboard'
+            : 'cell')
+      const event: WorkbookBeforeBeginEdit = Object.freeze({
+        sheetId: input.sheetId,
+        row: cell.row,
+        col: cell.col,
+        range: Object.freeze({ rowStart, rowEnd, colStart, colEnd }),
+        trigger,
+        ...(input.initialDraft !== undefined ? { initialDraft: input.initialDraft } : {}),
+      })
+      if (!runBeforeBeginEditHook(presHook, event)) return false
+      if (!runBeforeBeginEditHook(hostHook, event)) return false
+    }
+  }
   set(clearLockedEditFeedbackForCellAtom, { sheetId: input.sheetId, cell })
 
   set(startEditingAtom, {
@@ -145,6 +179,20 @@ function startFromProjection(
     source: input.source ?? 'cell',
   })
   return true
+}
+
+function runBeforeBeginEditHook(
+  hook: WorkbookHooks['beforeBeginEdit'],
+  event: WorkbookBeforeBeginEdit,
+): boolean {
+  if (!hook) return true
+  try {
+    const approved = hook(event)
+    if (approved !== undefined && typeof approved !== 'boolean') return false
+    return approved !== false
+  } catch {
+    return false
+  }
 }
 
 startCellEditingFromProjectionAtom.debugLabel = 'spreadsheet.editing.startCellFromProjection'

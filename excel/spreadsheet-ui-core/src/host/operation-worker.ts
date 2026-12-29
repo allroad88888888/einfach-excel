@@ -2,6 +2,8 @@ import type { RuntimeContext, CommandName } from '../rust-workbook/dispatch/cont
 import { createVisibleProjectionRequest } from '../projection/contracts'
 import { operationCommands, type WorkbookOperation } from './operation-types'
 import type { NativeWorkbookOperationResult } from './operation-types'
+import { validNativeProtection } from '../rust-workbook/protection/commands'
+import type { SheetProtectionState } from '../protection/types'
 import type { CellRange } from '../shared'
 
 /** Adapt a host operation to the same handlers used by the UI, inside the serial Worker queue. */
@@ -54,6 +56,8 @@ export async function executeHostOperation(
   const { type, ...args } = input
   let payload: unknown = { ...args, projection }
   if (input.type === 'rich-text') payload = { ...args, revision, projection }
+  if (input.type === 'protection')
+    payload = { sheetId: input.sheetId, change: input.change, revision, projection }
   if (input.type === 'format')
     payload = {
       request: {
@@ -92,9 +96,14 @@ export async function executeHostOperation(
   }
   if (input.type === 'sheet-delete' || input.type === 'sheet-move')
     payload = { ...args, operation: input.type === 'sheet-delete' ? 'delete' : 'move' }
-  let result: { sheetId?: string; sheet?: { id: string }; range?: CellRange;
-    acknowledgement?: { affectedRange: CellRange };
-    sizes?: Pick<NonNullable<NativeWorkbookOperationResult['geometry']>, 'rowHeights' | 'colWidths'> } = {}
+  let result: {
+    sheetId?: string
+    sheet?: { id: string }
+    range?: CellRange
+    acknowledgement?: { affectedRange: CellRange }
+    sizes?: Pick<NonNullable<NativeWorkbookOperationResult['geometry']>, 'rowHeights' | 'colWidths'>
+    protection?: SheetProtectionState
+  } = {}
   let displayError: NativeWorkbookOperationResult['displayError']
   try {
     result = (await dispatch(operationCommands[type], payload)) as typeof result
@@ -119,6 +128,9 @@ export async function executeHostOperation(
       ? { geometry: { sheetId: geometrySheet, range: geometryRange, ...result.sizes } } : {}),
     ...((result.sheetId ?? result.sheet?.id)
       ? { sheetId: result.sheetId ?? result.sheet?.id }
+      : {}),
+    ...(input.type === 'protection' && validNativeProtection(result.protection)
+      ? { protection: { sheetId: sheet.id, state: result.protection } }
       : {}),
   }
 }

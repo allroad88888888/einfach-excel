@@ -159,7 +159,7 @@ pub struct WorkbookHistory {
 
 impl WorkbookHistory {
     fn push(&mut self, entry: HistoryEntry) {
-        self.record_mutation(&entry);
+        self.record_mutation(&entry, false);
         self.entries.truncate(self.cursor);
         self.entries.push_back(entry);
         self.cursor = self.entries.len();
@@ -192,8 +192,9 @@ impl WorkbookHistory {
             return Ok(false);
         }
         self.entries[self.cursor - 1].apply(workbook, true)?;
-        let fact = self.entries[self.cursor - 1].mutation_ranges();
-        self.publish_mutation(fact);
+        let (changes, cell_diffs, cells_truncated) =
+            self.entries[self.cursor - 1].mutation_payload(true);
+        self.publish_mutation(changes, cell_diffs, cells_truncated);
         self.cursor -= 1;
         self.enforce_budget();
         Ok(true)
@@ -207,8 +208,8 @@ impl WorkbookHistory {
             return Ok(false);
         };
         entry.apply(workbook, false)?;
-        let fact = entry.mutation_ranges();
-        self.publish_mutation(fact);
+        let (changes, cell_diffs, cells_truncated) = entry.mutation_payload(false);
+        self.publish_mutation(changes, cell_diffs, cells_truncated);
         self.cursor += 1;
         self.enforce_budget();
         Ok(true)

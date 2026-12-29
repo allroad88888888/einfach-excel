@@ -33,10 +33,13 @@ export const CLOSED_SHIFT_CELLS_DIALOG: ShiftCellsDialogState = Object.freeze({
 export const shiftCellsDialogAtom = atom<ShiftCellsDialogState>(CLOSED_SHIFT_CELLS_DIALOG)
 shiftCellsDialogAtom.debugLabel = 'spreadsheet.shiftCells.dialog'
 
-/** 单元格右键菜单的视口坐标；null 表示关闭。 */
+/** 单元格右键菜单的视口坐标与目标格；null 表示关闭。 */
 export interface CellContextMenuState {
   readonly x: number
   readonly y: number
+  readonly sheetId?: string
+  readonly row?: number
+  readonly col?: number
 }
 
 export const cellContextMenuAtom = atom<CellContextMenuState | null>(null)

@@ -79,7 +79,12 @@ export const chooseNativeValidationItemAtom = atom(null, async (get, set, index:
     get(editingSessionAtom).source || get(rustHistoryPanelAtom).busy ||
     !Number.isInteger(index) || index < 0 || index >= state.rule.items.length) return 'blocked'
   // 选项是明确的文字选择；前置引号防止 = 开头的选项变成公式，也保留前导零。
-  const started = set(startCellEditingFromProjectionAtom, { sheetId: target.sheetId,
-    cell: { row: target.row, col: target.col }, initialDraft: `'${state.rule.items[index]}` })
+  const started = set(startCellEditingFromProjectionAtom, {
+    sheetId: target.sheetId,
+    cell: { row: target.row, col: target.col },
+    trigger: 'validation-list',
+    bypassBeforeBeginEdit: true,
+    initialDraft: `'${state.rule.items[index]}`,
+  })
   return started ? set(commitCellEditingAtom) : 'blocked'
 })

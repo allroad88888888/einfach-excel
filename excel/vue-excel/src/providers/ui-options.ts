@@ -1,4 +1,23 @@
+import type { SelectionSnapshot } from '@einfach-excel/spreadsheet-ui-core'
 import { computed, inject, provide, type ComputedRef, type InjectionKey } from 'vue'
+
+export interface WorkbookContextMenuContext {
+  readonly sheetId: string
+  readonly row: number
+  readonly col: number
+  readonly selection: SelectionSnapshot
+  readonly readOnly: boolean
+}
+
+export interface WorkbookCustomMenuItem {
+  readonly id: string
+  readonly label: string
+  readonly testId?: string
+  readonly disabled?: boolean
+  readonly divider?: boolean
+  readonly children?: readonly WorkbookCustomMenuItem[]
+  readonly onClick?: (ctx: WorkbookContextMenuContext) => void
+}
 
 /**
  * Host visibility and chrome sizing options for one mounted workbook.
@@ -11,8 +30,14 @@ export interface WorkbookUiOptions {
   readonly columnHeaderHeight?: number
   readonly formulaBar?: boolean
   readonly sheetBar?: boolean
+  readonly sheetAdd?: boolean
   readonly statusBar?: boolean
-  readonly contextMenu?: false | { readonly hidden?: readonly string[] }
+  readonly contextMenu?:
+    | false
+    | {
+        readonly hidden?: readonly string[]
+        readonly items?: (ctx: WorkbookContextMenuContext) => readonly WorkbookCustomMenuItem[]
+      }
 }
 
 const DEFAULT_UI_OPTIONS: WorkbookUiOptions = Object.freeze({})

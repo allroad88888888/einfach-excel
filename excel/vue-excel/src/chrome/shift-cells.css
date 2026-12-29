@@ -113,3 +113,35 @@
   opacity: 0.45;
   cursor: default;
 }
+
+:where(.einfach-spreadsheet) .cell-context-menu-divider {
+  height: 1px;
+  margin: 4px 0;
+  background: var(--border, #dce1e8);
+}
+
+:where(.einfach-spreadsheet) .cell-context-menu-group {
+  position: relative;
+}
+
+:where(.einfach-spreadsheet) .cell-context-menu-trigger {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+:where(.einfach-spreadsheet) .cell-context-menu-submenu {
+  position: absolute;
+  top: -4px;
+  left: 100%;
+  z-index: 41;
+  display: grid;
+  min-width: 140px;
+  padding: 4px 0;
+  border: 1px solid var(--border, #dce1e8);
+  border-radius: 6px;
+  background: var(--surface, #fff);
+  box-shadow: 0 6px 18px rgb(25 32 48 / 18%);
+}

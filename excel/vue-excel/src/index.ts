@@ -21,8 +21,21 @@ export {
 } from './providers/presentation'
 export {
   useWorkbookUiOptions,
+  type WorkbookContextMenuContext,
+  type WorkbookCustomMenuItem,
   type WorkbookUiOptions,
 } from './providers/ui-options'
+export {
+  provideWorkbookHostCallbacks,
+  useWorkbookHostCallbacks,
+  type WorkbookBeforeBeginEditContext,
+  type WorkbookCellHoverEvent,
+  type WorkbookCellPointerEvent,
+  type WorkbookCellRect,
+  type WorkbookHeaderPointerEvent,
+  type WorkbookHostCallbacks,
+} from './providers/host-events'
+export { computeCellClientRect, getWorkbookCellRect } from './grid/cell-rect'
 export {
   useWorkbookRuntime,
   type WorkbookRuntimeComposable,
@@ -60,5 +73,9 @@ export type { UiLocale } from './i18n/types'
 export type {
   CanvasCellPaintContext,
   CanvasCellPaintHooks,
+  WorkbookBeforePaste,
+  WorkbookBeforePasteResult,
+  WorkbookBeforeSheetSwitch,
+  WorkbookEditTrigger,
 } from '@einfach-excel/spreadsheet-ui-core'
 export type { WorkerLike } from '@einfach-excel/spreadsheet-ui-core/rust-worker'

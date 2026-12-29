@@ -57,14 +57,33 @@ export const closeShiftCellsDialogAtom = atom(null, (get, set) => {
 })
 closeShiftCellsDialogAtom.debugLabel = 'spreadsheet.shiftCells.close'
 
+export interface OpenCellContextMenuInput {
+  readonly x: number
+  readonly y: number
+  readonly sheetId?: string
+  readonly row?: number
+  readonly col?: number
+}
+
 /** 右键菜单只在非编辑态打开；坐标由 DOM 层给出。 */
 export const openCellContextMenuAtom = atom(
   null,
-  (get, set, position: { readonly x: number; readonly y: number }) => {
+  (get, set, position: OpenCellContextMenuInput) => {
     if (get(editingSessionAtom).source !== null || get(shiftCellsDialogAtom).mode !== null)
       return false
     if (!Number.isFinite(position.x) || !Number.isFinite(position.y)) return false
-    set(cellContextMenuAtom, { x: Math.max(0, position.x), y: Math.max(0, position.y) })
+    const hasSheetId = typeof position.sheetId === 'string' && position.sheetId.length > 0
+    const hasRow =
+      position.row !== undefined && Number.isSafeInteger(position.row) && position.row >= 0
+    const hasCol =
+      position.col !== undefined && Number.isSafeInteger(position.col) && position.col >= 0
+    set(cellContextMenuAtom, {
+      x: Math.max(0, position.x),
+      y: Math.max(0, position.y),
+      ...(hasSheetId ? { sheetId: position.sheetId } : {}),
+      ...(hasRow ? { row: position.row } : {}),
+      ...(hasCol ? { col: position.col } : {}),
+    })
     return true
   },
 )

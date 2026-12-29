@@ -20,6 +20,19 @@ impl FormulaSourceChange {
         self.table_key.is_none().then(|| CellRange::single(self.addr))
     }
 
+    pub(crate) fn cell_diff(&self, reverse: bool) -> Option<crate::host::HostCellDiff> {
+        if self.table_key.is_some() || self.before == self.after {
+            return None;
+        }
+        let (before, after) = if reverse { (&self.after, &self.before) } else { (&self.before, &self.after) };
+        Some(crate::host::HostCellDiff {
+            row: self.addr.row,
+            col: self.addr.col,
+            before: Some(crate::host::RawCellSnapshot::formula(before.clone())),
+            after: Some(crate::host::RawCellSnapshot::formula(after.clone())),
+        })
+    }
+
     /// 该格已由局部快照接管时，不再保留第二份源码历史；模板不是单元格。
     pub(super) fn cell_in_range(&self, sheet: usize, range: CellRange) -> bool {
         self.sheet == sheet && self.table_key.is_none() && range.contains(self.addr)

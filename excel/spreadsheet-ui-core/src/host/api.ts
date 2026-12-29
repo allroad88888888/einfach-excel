@@ -21,7 +21,11 @@ import { configureHostControlsAtom, readWorkbookRangesAtom, writeWorkbookCellsAt
 import { exportWorkbookSnapshotAtom, openWorkbookSnapshotAtom } from './snapshot'
 import { readWorkbookDisplayRangeAtom } from './display-range'
 import { executeWorkbookOperationAtom } from './operations'
-import { controlWorkbookViewAtom } from './view'
+import {
+  controlWorkbookViewAtom,
+  activateWorkbookSheetGuardedAtom,
+  type WorkbookViewResult,
+} from './view'
 import { configureWorkbookHooksAtom } from './hooks'
 import { findWorkbookAtom, readWorkbookDrawingsAtom } from './queries'
 import { workbookChangeAtom } from './state'
@@ -119,6 +123,7 @@ export function createWorkbookApi(store: Store) {
     filter: operation('filter'),
     conditionalFormat: operation('conditional-format'),
     validation: operation('validation'),
+    protection: operation('protection'),
     addSheet: operation('sheet-add'),
     renameSheet: operation('sheet-rename'),
     deleteSheet: operation('sheet-delete'),
@@ -137,12 +142,28 @@ export function createWorkbookApi(store: Store) {
     find: (input: RustFindRequest) => store.setter(findWorkbookAtom, input),
     select: (target: WorkbookTarget, scroll = true) =>
       store.setter(controlWorkbookViewAtom, { type: 'select', ...target, scroll }),
-    activateSheet: (sheetId: string) =>
-      store.setter(controlWorkbookViewAtom, { type: 'activate', sheetId }),
+    activateSheet: (
+      sheetId: string,
+      options?: { readonly bypassGuard?: boolean },
+    ): Promise<WorkbookViewResult> =>
+      Promise.resolve(
+        store.setter(
+          activateWorkbookSheetGuardedAtom,
+          options ? { sheetId, bypassGuard: options.bypassGuard } : sheetId,
+        ),
+      ),
     scrollTo: (row: number, col: number) =>
-      store.setter(controlWorkbookViewAtom, { type: 'scroll', row, col }),
+      store.setter(controlWorkbookViewAtom, {
+        type: 'scroll',
+        row,
+        col,
+      }) as WorkbookViewResult,
     zoom: (percent: number, sheetId?: string) =>
-      store.setter(controlWorkbookViewAtom, { type: 'zoom', percent, sheetId }),
+      store.setter(controlWorkbookViewAtom, {
+        type: 'zoom',
+        percent,
+        sheetId,
+      }) as WorkbookViewResult,
     getDocument: () => store.getter(workbookDocumentAtom),
     getSelection: () => store.getter(selectionSnapshotAtom),
     getViewport: () => store.getter(viewportMetricsAtom),
@@ -152,6 +173,7 @@ export function createWorkbookApi(store: Store) {
       return store.setter(startCellEditingFromProjectionAtom, {
         sheetId: activeCell.sheetId,
         cell: activeCell,
+        trigger: 'api',
       })
     },
     setDraft: (value: string) => store.setter(editingDraftAtom, { draft: value }),

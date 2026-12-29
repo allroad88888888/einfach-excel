@@ -21,6 +21,7 @@ import { translateWorkbookFeedback } from '../i18n/feedback'
 import { formatCellsLabel, formatWorksheetLabel, uiText } from '../i18n/ui-messages'
 import { useWorkbookPresentation } from '../providers/presentation'
 import { CellRenderer } from './CellRenderer'
+import { FillHandle } from './FillHandle'
 import { FrozenGrid } from './FrozenGrid'
 import { useGridGutter } from './grid-gutter'
 import { GridHeaders } from './GridHeaders'
@@ -29,6 +30,8 @@ import { ResizeGuide } from './ResizeGuide'
 import { useGridEvents } from './use-grid-events'
 import { useGridWindow } from './use-grid-window'
 import { useGridZoomWheel } from './use-grid-zoom-wheel'
+import { CellValidationList } from '../validation/CellValidationList'
+import { ValidationInputMessage } from '../validation/ValidationInputMessage'
 import './grid.css'
 
 const WorkbookGridProjection = defineComponent({
@@ -217,6 +220,7 @@ const WorkbookGridProjection = defineComponent({
                     onDblclick: events.onDoubleClick,
                     onKeydown: events.onKeyDown,
                     onPointerdown: events.onPointerDown,
+                    onPointerleave: events.onPointerLeave,
                     onPointermove: events.onPointerMove,
                     onPointerup: events.onPointerUp,
                     onPointercancel: events.onPointerCancel,
@@ -251,13 +255,16 @@ const WorkbookGridProjection = defineComponent({
                     ),
                     h(FrozenGrid, { focusGrid: events.focusGrid }),
                     h(HostHighlights),
+                    h(FillHandle, { scrollRef: events.scrollRef, focusGrid: events.focusGrid }),
                     h(CellEditor, { focusGrid: events.focusGrid }),
+                    h(CellValidationList, { focusGrid: events.focusGrid }),
                     h(ResizeGuide),
                   ],
                 ),
               ],
             ),
           ]),
+          h('div', { class: 'grid-validation-feedback' }, [h(ValidationInputMessage)]),
         ],
       )
     }

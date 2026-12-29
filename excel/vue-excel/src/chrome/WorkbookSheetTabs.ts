@@ -23,6 +23,7 @@ import { useElementId } from '../dom/unique-id'
 import { translateWorkbookFeedback } from '../i18n/feedback'
 import { formatRenameHint, uiText } from '../i18n/ui-messages'
 import { useWorkbookPresentation } from '../providers/presentation'
+import { useWorkbookUiOptions } from '../providers/ui-options'
 import { SheetDeleteConfirmation } from './SheetDeleteConfirmation'
 import { SheetTabContextMenu } from './SheetTabContextMenu'
 import { SheetTabRenameInput } from './SheetTabRenameInput'
@@ -33,6 +34,7 @@ export const WorkbookSheetTabs = defineComponent({
   name: 'WorkbookSheetTabs',
   setup() {
     const presentation = useWorkbookPresentation()
+    const uiOptions = useWorkbookUiOptions()
     const errorId = useElementId('sheet-tabs-error')
     const document = useAtomValue(workbookDocumentAtom)
     const active = useAtomValue(activeWorkbookSheetAtom)
@@ -60,8 +62,11 @@ export const WorkbookSheetTabs = defineComponent({
         if (!list || !tab) return
         const bounds = list.getBoundingClientRect()
         const activeBounds = tab.getBoundingClientRect()
-        if (activeBounds.left < bounds.left) list.scrollLeft += activeBounds.left - bounds.left
-        else if (activeBounds.right > bounds.right) list.scrollLeft += activeBounds.right - bounds.right
+        if (activeBounds.left < bounds.left) {
+          list.scrollLeft += activeBounds.left - bounds.left
+        } else if (activeBounds.right > bounds.right) {
+          list.scrollLeft += activeBounds.right - bounds.right
+        }
       },
       { flush: 'post' },
     )
@@ -95,7 +100,7 @@ export const WorkbookSheetTabs = defineComponent({
             'aria-label': uiText(locale, 'previousSheet'),
             disabled: busy || !hasPrevious,
             onPointerdown: (event: PointerEvent) => event.preventDefault(),
-            onClick: () => void switchAdjacent('previous'),
+            onClick: () => void switchAdjacent({ direction: 'previous', source: 'tab' }),
           }),
           h('button', {
             class: 'sheet-nav',
@@ -104,7 +109,7 @@ export const WorkbookSheetTabs = defineComponent({
             'aria-label': uiText(locale, 'nextSheet'),
             disabled: busy || !hasNext,
             onPointerdown: (event: PointerEvent) => event.preventDefault(),
-            onClick: () => void switchAdjacent('next'),
+            onClick: () => void switchAdjacent({ direction: 'next', source: 'tab' }),
           }),
           h(
             'div',
@@ -178,21 +183,23 @@ export const WorkbookSheetTabs = defineComponent({
               ])
             }),
           ),
-          h(
-            'button',
-            {
-              class: 'add-sheet',
-              type: 'button',
-              'aria-label': uiText(locale, 'newSheet'),
-              title: uiText(locale, 'newSheet'),
-              disabled: structureLocked,
-              onPointerdown: (event: PointerEvent) => event.preventDefault(),
-              onClick: () => {
-                if (!structureLocked) void run({ operation: 'add' })
-              },
-            },
-            '+',
-          ),
+          uiOptions.value.sheetAdd !== false
+            ? h(
+                'button',
+                {
+                  class: 'add-sheet',
+                  type: 'button',
+                  'aria-label': uiText(locale, 'newSheet'),
+                  title: uiText(locale, 'newSheet'),
+                  disabled: structureLocked,
+                  onPointerdown: (event: PointerEvent) => event.preventDefault(),
+                  onClick: () => {
+                    if (!structureLocked) void run({ operation: 'add' })
+                  },
+                },
+                '+',
+              )
+            : null,
           isGroupActive.value
             ? h('span', { class: 'sheet-group-badge', 'data-sheet-group-badge': '' }, uiText(locale, 'groupBadge'))
             : null,

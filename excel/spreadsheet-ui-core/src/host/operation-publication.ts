@@ -13,6 +13,7 @@ import { visibleWindowAtom } from '../viewport/visible-window'
 import { projectionSnapshotAtom } from '../projection/state'
 import { runVisibleProjectionAtom } from '../projection/run-visible-projection'
 import { structureProjectionRequest } from '../rust-workbook/structure-geometry'
+import { setSheetProtectionAtom } from '../protection/commands'
 import type { NativeWorkbookOperationResult } from './operation-types'
 
 /** Publish native metadata and geometry before reading the current visible frame. */
@@ -26,6 +27,7 @@ export const publishWorkbookOperationAtom = atom(
     // Keep navigation performed while this Worker request was pending.
     const beforeActive = get(activeWorkbookSheetAtom)?.id
     set(publishWorkbookSheetStructureAtom, result.sheets)
+    if (result.protection) set(setSheetProtectionAtom, result.protection)
     const sheets = get(workbookDocumentAtom).sheets
     const active =
       sheets.find((sheet) => sheet.id === beforeActive && !sheet.hidden) ??

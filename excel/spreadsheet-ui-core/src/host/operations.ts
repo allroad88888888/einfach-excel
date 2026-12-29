@@ -2,6 +2,7 @@ import { atom } from '@einfach/core'
 import { editingSessionAtom } from '../editing/session-atoms'
 import { activeEditingCommitTicketAtom } from '../editing/commit-state'
 import { rustWorkbookConnectionAtom } from '../runtime/workbook-connection'
+import { setSheetProtectionAtom } from '../protection/commands'
 import { hostCommandError } from './errors'
 import { workbookDrawingSuspendedAtom } from './drawing-state'
 import { publishWorkbookOperationAtom } from './operation-publication'
@@ -25,6 +26,7 @@ export const executeWorkbookOperationAtom = atom(
       if (get(rustWorkbookConnectionAtom) !== connection)
         throw new Error('WORKBOOK_CONNECTION_REPLACED')
       committed = result
+      if (result.protection) set(setSheetProtectionAtom, result.protection)
       if (!get(workbookDrawingSuspendedAtom)) await set(publishWorkbookOperationAtom, result)
       return { status: 'ok', ...result }
     } catch (error) {

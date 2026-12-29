@@ -94,7 +94,7 @@ export const FormulaBar = defineComponent({
       return status === 'pending' || status === 'outcome-unknown'
     }
 
-    const beginFormulaEditing = () => {
+    const beginFormulaEditing = (event?: Event) => {
       const hasSource = editingSession.value.source !== null
       if (isReadOnly() || isBusy() || (!hasSource && sourceText.value === undefined)) return
       if (hasSource) {
@@ -102,11 +102,16 @@ export const FormulaBar = defineComponent({
         return
       }
       const { activeCell, selection: sel } = selection.value
-      startEditing({
+      const started = startEditing({
         sheetId: sel.sheetId,
         cell: { row: activeCell.row, col: activeCell.col },
         source: 'formula-bar',
+        trigger: 'formula-bar',
       })
+      if (started === false) {
+        if (event?.type === 'mousedown') event.preventDefault()
+        inputRef.value?.blur()
+      }
     }
 
     const updateFormula = (event: Event) => {
@@ -117,8 +122,14 @@ export const FormulaBar = defineComponent({
           sheetId: sel.sheetId,
           cell: { row: activeCell.row, col: activeCell.col },
           source: 'formula-bar',
+          trigger: 'formula-bar',
         })
-        if (!started) return
+        if (!started) {
+          const target = event.currentTarget as HTMLTextAreaElement
+          target.value = sourceText.value ?? ''
+          target.blur()
+          return
+        }
       }
       const target = event.currentTarget as HTMLTextAreaElement
       updateDraft({ draft: target.value, source: 'formula-bar', caret: target.selectionStart })

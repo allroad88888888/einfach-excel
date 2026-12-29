@@ -1,5 +1,10 @@
 /** Public compatibility facade for the Sheet Tabs domain. */
 export { runWorkbookSheetCommandAtom, type WorkbookSheetCommand } from './workbook-command'
+export {
+  sheetSwitchPendingAtom,
+  switchWorkbookSheetAtom,
+  type SwitchWorkbookSheetInput,
+} from './switch-guard'
 export type {
   ActivateSheetTabInput,
   BeginSheetTabRenameCommandInput,

@@ -67,6 +67,7 @@ export const dispatchGridCellKeyboardInputAtom = atom(
       sheetId: input.sheetId,
       cell: input.cell,
       source: intent.source,
+      trigger: 'keyboard',
       initialDraft: intent.initialDraft,
     })
     return intent

@@ -1,6 +1,13 @@
-import { workbookHooksAtom } from '../host/hooks'
+import {
+  presentationHooksAtom,
+  workbookHooksAtom,
+  type WorkbookBeforeChange,
+} from '../host/hooks'
+import { createHostWorkbookConnection } from '../host/connection'
 import { atom, type Getter } from '@einfach/core'
-import { createRustWorkbookConnection, type RustWorkbookConnection } from '../rust-workbook'
+import type { RustWorkbookConnection } from '../rust-workbook'
+import { rustHistoryStateAtom } from '../history/rust-history-command'
+import { systemCopySourceAtom } from '../clipboard/system-copy-source'
 import type { WorkerLike } from '../rust-worker'
 import { editingSessionAtom } from '../editing/session-atoms'
 import { watchAsyncFormulaSettlementsAtom } from '../async-formulas/watch-settlements'
@@ -15,7 +22,11 @@ import {
   rejectSpreadsheetRuntimeAtom,
   resolveSpreadsheetRuntimeAtom,
 } from './workbook-lifecycle'
-import { clearWorkbookDocumentAtom, initializeWorkbookDocumentAtom } from './workbook-document'
+import {
+  clearWorkbookDocumentAtom,
+  initializeWorkbookDocumentAtom,
+  workbookDocumentAtom,
+} from './workbook-document'
 import { openedWorkbookSheets } from './opened-workbook-sheets'
 import { loadWorkbookDefinition, type LoadedWorkbook } from './load-workbook-definition'
 import { setSheetProtectionAtom } from '../protection/commands'
@@ -56,6 +67,36 @@ function disposeConnection(connection: RustWorkbookConnection | null): void {
   }
 }
 
+function invokeBeforeChange(get: Getter, event: WorkbookBeforeChange): boolean | void {
+  const presentation = get(presentationHooksAtom).beforeChange
+  if (presentation) {
+    const result = presentation(event)
+    if (result !== undefined && typeof result !== 'boolean') return result
+    if (result === false) return false
+  }
+  return get(workbookHooksAtom).beforeChange?.(event)
+}
+
+function hasBeforeChangeHook(get: Getter): boolean {
+  return Boolean(get(presentationHooksAtom).beforeChange || get(workbookHooksAtom).beforeChange)
+}
+
+function createRuntimeConnection(
+  get: Getter,
+  workerFactory: () => WorkerLike,
+): RustWorkbookConnection {
+  return createHostWorkbookConnection(
+    workerFactory,
+    (event) => invokeBeforeChange(get, event),
+    () => ({
+      sheets: get(workbookDocumentAtom).sheets,
+      history: get(rustHistoryStateAtom),
+      copySource: get(systemCopySourceAtom),
+    }),
+    () => hasBeforeChangeHook(get),
+  )
+}
+
 /** Starts one Rust workbook and publishes it through the UI-core runtime atoms. */
 export const startRustWorkbookRuntimeAtom = atom(
   null,
@@ -73,8 +114,7 @@ export const startRustWorkbookRuntimeAtom = atom(
     let connection: RustWorkbookConnection
     try {
       definition = snapshotRustWorkbookDefinition(input.definition, input.defaults)
-      connection = createRustWorkbookConnection(input.workerFactory,
-        event => get(workbookHooksAtom).beforeChange?.(event))
+      connection = createRuntimeConnection(get, input.workerFactory)
     } catch (error) {
       if (get(runtimeOwnerAtom).sessionId === sessionId) set(rejectSpreadsheetRuntimeAtom, error)
       return
@@ -97,8 +137,7 @@ export const startRustWorkbookRuntimeAtom = atom(
         // 宿主存的快照坏了不该让页面打不开：报给宿主，换一个干净 Worker 按定义启动。
         set(workbookReplacementErrorBackingAtom, hostCommandError(error))
         disposeConnection(connection)
-        connection = createRustWorkbookConnection(input.workerFactory,
-          event => get(workbookHooksAtom).beforeChange?.(event))
+        connection = createRuntimeConnection(get, input.workerFactory)
         set(runtimeOwnerAtom, Object.freeze({
           sessionId, connection, workerFactory: input.workerFactory,
         }))
@@ -142,8 +181,7 @@ export const replaceRustWorkbookRuntimeAtom = atom(
         throw new Error('The workbook is not ready.')
       if (get(editingSessionAtom).source) throw new Error('Finish editing the cell first.')
       const sessionId = nextSessionId(previous.sessionId)
-      candidate = createRustWorkbookConnection(previous.workerFactory,
-        event => get(workbookHooksAtom).beforeChange?.(event))
+      candidate = createRuntimeConnection(get, previous.workerFactory)
       const metadata = text === null ? {
         title: 'Untitled workbook',
         sheets: await candidate.request('workbook.initialize', { sheets: [{

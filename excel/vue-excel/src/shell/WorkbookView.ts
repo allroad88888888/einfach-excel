@@ -15,6 +15,7 @@ import { WorkbookGrid } from '../grid/WorkbookGrid'
 import { uiText } from '../i18n/ui-messages'
 import { useWorkbookPresentation } from '../providers/presentation'
 import { useWorkbookUiOptions } from '../providers/ui-options'
+import { ValidationErrorAlert } from '../validation/ValidationErrorAlert'
 import '../style.css'
 import './workbook.css'
 
@@ -84,12 +85,15 @@ export const WorkbookView = defineComponent({
         },
         [
           ui.header !== false ? h(WorkbookHeader) : null,
-          h('div', { class: 'rust-runtime-status', role: 'status' }, uiText(locale, 'runtimeReady')),
+          ui.header !== false
+            ? h('div', { class: 'rust-runtime-status', role: 'status' }, uiText(locale, 'runtimeReady'))
+            : null,
           showFormulaBar ? h(FormulaBar) : null,
           h(WorkbookGrid),
           h(WorkbookFooter),
           h(CellContextMenu),
           h(ShiftCellsDialog),
+          h(ValidationErrorAlert),
         ],
       )
     }

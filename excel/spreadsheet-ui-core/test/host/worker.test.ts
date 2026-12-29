@@ -140,3 +140,74 @@ test('host operations retain API source and apply inner structural policy while 
     expect((await r.call('host.execute', operation)).error.code).toBe('HOST_STRUCTURE_DISABLED')
   expect(r.dispatch).toHaveBeenCalledOnce()
 })
+
+test('host protection operation runs while busy and non-structural, and is blocked in readOnly', async () => {
+  const r = setup()
+  const op = { type: 'protection', sheetId: 'a', change: { action: 'protect' } }
+  await r.call('host.configure', { ...DEFAULT_HOST_CONTROLS, busy: true, allowSheetStructure: false })
+  expect((await r.call('host.execute', op)).ok).toBe(true)
+  expect(r.events()[0].event).toMatchObject({ source: 'api', kind: 'host.protection' })
+  await r.call('host.configure', { ...DEFAULT_HOST_CONTROLS, readOnly: true })
+  expect((await r.call('host.execute', op)).error.code).toBe('HOST_READ_ONLY')
+  expect(r.dispatch).toHaveBeenCalledOnce()
+})
+
+test('change events forward non-empty cell diffs and cellsTruncated only when present', async () => {
+  let receive!: (event: MessageEvent) => Promise<void>
+  const post = vi.fn()
+  let revision = 1
+  let fact: NativeMutationState = { sequence: 0, changes: [] }
+  const workbook = { host_mutation_state: () => fact } as unknown as WasmWorkbook
+  const dispatch = vi.fn(async () => ({ revision: ++revision }))
+  installHostWorkerGateway(
+    {
+      scope: {
+        addEventListener: (_: string, listener: typeof receive) => {
+          receive = listener
+        },
+        postMessage: post,
+      } as unknown as DedicatedWorkerGlobalScope,
+      workbook: () => workbook,
+      revision: () => revision,
+      advanceRevision: () => ++revision,
+      sheets: () =>
+        new Map([['a', { id: 'a', index: 0, name: 'A', key: '11', rowCount: 100, colCount: 8 }]]),
+      drain: () => {},
+    },
+    dispatch,
+  )
+  const call = async (id: number, next: NativeMutationState) => {
+    dispatch.mockImplementationOnce(async () => {
+      fact = next
+      return { revision: ++revision }
+    })
+    await receive({ data: { id, command: 'cell.setInput', payload: {} } } as MessageEvent)
+    return post.mock.calls
+      .map(([message]) => message)
+      .filter((message) => message.type === 'event')
+      .at(-1).event
+  }
+
+  const diff = {
+    row: 0,
+    col: 0,
+    before: null,
+    after: { input: '42', value: { kind: 'number' as const, value: 42 } },
+  }
+  const withDiffs = await call(1, {
+    sequence: 1,
+    changes: [{ sheetKey: '11', ranges: [range], cells: [diff] }],
+    cellsTruncated: true,
+  })
+  expect(withDiffs.changes).toEqual([{ sheetId: 'a', ranges: [range], cells: [diff] }])
+  expect(withDiffs.cellsTruncated).toBe(true)
+
+  const emptyCells = await call(2, {
+    sequence: 2,
+    changes: [{ sheetKey: '11', ranges: [range], cells: [] }],
+    cellsTruncated: false,
+  })
+  expect(emptyCells.changes).toEqual([{ sheetId: 'a', ranges: [range] }])
+  expect('cells' in emptyCells.changes[0]).toBe(false)
+  expect('cellsTruncated' in emptyCells).toBe(false)
+})

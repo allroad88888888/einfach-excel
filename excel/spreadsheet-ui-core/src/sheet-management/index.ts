@@ -12,7 +12,7 @@ export {
   ungroupSheetsAtom,
   type SheetTabSelectMode,
 } from './grouping'
-export { switchAdjacentSheetAtom } from './navigate'
+export { switchAdjacentSheetAtom, type SwitchAdjacentSheetInput } from './navigate'
 export {
   setSheetViewAtom,
   toggleGridlinesAtom,

@@ -12,6 +12,8 @@ import type { RustFindQuery, RustFindMatch } from '../rust-workbook/find-command
 import type { RustWorkbookSheet } from '../rust-workbook/commands'
 import type { HostCommandFailure, HostCommandError } from './types'
 import type { SheetDrawing } from '../drawings/types'
+import type { NativeProtectionChange } from '../rust-workbook/protection/commands'
+import type { SheetProtectionState } from '../protection/types'
 
 export interface WorkbookTarget {
   readonly sheetId: string
@@ -93,6 +95,11 @@ export type WorkbookOperation =
       readonly expectedRevision: number
       readonly current?: RustFindMatch
     }
+  | {
+      readonly type: 'protection'
+      readonly sheetId: string
+      readonly change: NativeProtectionChange
+    }
 
 export interface NativeWorkbookOperationResult {
   readonly changed: boolean
@@ -101,6 +108,7 @@ export interface NativeWorkbookOperationResult {
   /** Newly created/copied sheet, or the sheet affected by history. */
   readonly sheetId?: string
   readonly displayError?: HostCommandError
+  readonly protection?: { readonly sheetId: string; readonly state: SheetProtectionState }
   readonly geometries?: readonly NonNullable<NativeWorkbookOperationResult['geometry']>[]
   readonly geometry?: {
     readonly sheetId: string
@@ -142,4 +150,5 @@ export const operationCommands = {
   'drawing-set': 'drawings.set',
   'drawing-remove': 'drawings.remove',
   'drawing-order': 'drawings.reorder',
+  protection: 'protection.change',
 } as const

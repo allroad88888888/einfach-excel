@@ -46,6 +46,7 @@ export type UiMessageKey =
   | 'updatingSelection'
   | 'selectionChangeError'
   | 'moveCellsError'
+  | 'fillError'
   | 'multiAreaSelection'
   | 'workbookFileStatus'
   | 'clipboardStatus'
@@ -80,6 +81,19 @@ export type UiMessageKey =
   | 'entireColumn'
   | 'row'
   | 'column'
+  | 'validationInputMessage'
+  | 'chooseCellValue'
+  | 'chooseValidationListValue'
+  | 'invalidInput'
+  | 'validationWarning'
+  | 'validationInformation'
+  | 'validationRuleUnsatisfied'
+  | 'dismissValidationMessage'
+  | 'continueWithInput'
+  | 'submittingInput'
+  | 'continue'
+  | 'dragToFill'
+  | 'dragToFillTitle'
 
 const EN: Readonly<Record<UiMessageKey, string>> = {
   loadingWorkbook: 'Loading Rust/WASM workbook…',
@@ -126,6 +140,7 @@ const EN: Readonly<Record<UiMessageKey, string>> = {
   updatingSelection: 'Updating selection…',
   selectionChangeError: 'Selection change error',
   moveCellsError: 'Move cells error',
+  fillError: 'Fill error',
   multiAreaSelection: 'Multi-area selection',
   workbookFileStatus: 'Workbook file status',
   clipboardStatus: 'Clipboard status',
@@ -160,6 +175,19 @@ const EN: Readonly<Record<UiMessageKey, string>> = {
   entireColumn: 'Entire column',
   row: 'row',
   column: 'column',
+  validationInputMessage: 'Validation input message',
+  chooseCellValue: 'Choose cell value',
+  chooseValidationListValue: 'Choose a value from the validation list',
+  invalidInput: 'Invalid input',
+  validationWarning: 'Validation warning',
+  validationInformation: 'Validation information',
+  validationRuleUnsatisfied: "This input does not satisfy the cell's data validation rule.",
+  dismissValidationMessage: 'Dismiss validation message',
+  continueWithInput: 'Continue with this input?',
+  submittingInput: 'Submitting input…',
+  continue: 'Continue',
+  dragToFill: 'Drag to fill',
+  dragToFillTitle: 'Drag to fill. Double-click to fill down. Hold Ctrl/⌘ to copy; Escape to cancel.',
 }
 
 export function uiText(locale: UiLocale, key: UiMessageKey): string {

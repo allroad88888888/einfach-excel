@@ -17,6 +17,6 @@ export {
   openCellContextMenuAtom,
   openShiftCellsDialogAtom,
 } from './dialog-commands'
-export type { OpenShiftCellsDialogInput } from './dialog-commands'
+export type { OpenCellContextMenuInput, OpenShiftCellsDialogInput } from './dialog-commands'
 export { confirmShiftCellsAtom } from './confirm-command'
 export type { RustShiftCellsDirection } from '../rust-workbook/shift-cells-commands'

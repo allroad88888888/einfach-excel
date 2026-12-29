@@ -37,8 +37,10 @@ export const FrozenGrid = defineComponent({
       if (!freeze || (!freeze.rows && !freeze.cols)) return null
 
       const { gutter, heading } = gutterState.value
-      const width = Math.min(frozen.width, m.viewportWidth)
-      const height = Math.min(frozen.height, m.viewportHeight)
+      const viewportWidth = Math.max(0, m.viewportWidth)
+      const viewportHeight = Math.max(0, m.viewportHeight)
+      const width = Math.max(0, Math.min(frozen.width, viewportWidth))
+      const height = Math.max(0, Math.min(frozen.height, viewportHeight))
       const rect = (range: CellRange) => getViewportRangeRectangle(m, s, range)
       const rowHeight = (row: number) => getViewportRowHeight(s, result.sheetId, row, m.rowHeight)
       const colWidth = (col: number) => getViewportColumnWidth(s, result.sheetId, col, m.colWidth)
@@ -60,8 +62,18 @@ export const FrozenGrid = defineComponent({
 
       const panes = {
         corner: { top: heading, left: gutter, width, height },
-        top: { top: heading, left: gutter + width, width: m.viewportWidth - width, height },
-        left: { top: heading + height, left: gutter, width, height: m.viewportHeight - height },
+        top: {
+          top: heading,
+          left: gutter + width,
+          width: Math.max(0, viewportWidth - width),
+          height,
+        },
+        left: {
+          top: heading + height,
+          left: gutter,
+          width,
+          height: Math.max(0, viewportHeight - height),
+        },
       }
 
       const paneNodes = (['top', 'left', 'corner'] as const)
@@ -126,8 +138,8 @@ export const FrozenGrid = defineComponent({
         {
           class: 'frozen-viewport',
           style: {
-            width: `${m.viewportWidth + gutter}px`,
-            height: `${m.viewportHeight + heading}px`,
+            width: `${viewportWidth + gutter}px`,
+            height: `${viewportHeight + heading}px`,
           },
         },
         [

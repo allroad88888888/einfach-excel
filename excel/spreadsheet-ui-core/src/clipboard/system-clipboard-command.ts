@@ -27,6 +27,7 @@ import type { RustWorkbookCommands, RustWorkbookConnection } from '../rust-workb
 import type { ProjectionSnapshot } from '../projection'
 import { clipboardErrorMessage } from './error-messages'
 import { beginSystemCopySource, clearSystemCopySourceAtom } from './system-copy-source'
+import { hasBeforePasteHooks, runBeforePasteHooks } from '../host/hooks'
 
 export { clipboardErrorMessage }
 
@@ -153,19 +154,32 @@ export const runSystemClipboardAtom = atom(
       }
 
       const data = await input.read()
-      if (
-        get(selectionAuthorityWitnessAtom) !== selectionAuthority ||
-        get(rustWorkbookConnectionAtom) !== connection ||
-        get(editingSessionAtom).source !== null
-      )
-        throw new Error('Selection changed. Paste again.')
+      const stale = () => get(selectionAuthorityWitnessAtom) !== selectionAuthority ||
+        get(rustWorkbookConnectionAtom) !== connection || get(editingSessionAtom).source !== null
+      if (stale()) throw new Error('Selection changed. Paste again.')
+      const { rowStart: row, colStart: col } = selection.range
+      let pasteData = data
+      if (hasBeforePasteHooks(get)) {
+        const outcome = await runBeforePasteHooks(get, {
+          sheetId: sheet.id, row, col, selection: selection.range, text: data.text,
+          token: data.token, mode: input.mode ?? 'all',
+          transpose: input.transpose ?? false, skipBlanks: input.skipBlanks ?? false,
+        })
+        if (outcome.cancelled) {
+          set(feedbackAtom, { busy: false, error: false, message: '' })
+          return false
+        }
+        if (stale()) throw new Error('Selection changed. Paste again.')
+        const { token: _dropped, ...rest } = data
+        pasteData = {
+          ...rest, text: outcome.text,
+          ...(outcome.token !== undefined ? { token: outcome.token } : {}),
+        }
+      }
       const witness = get(projectionSnapshotAtom)
       const visible = witness.request
-      if (visible?.kind !== 'visible-window' || visible.sheetId !== sheet.id) {
+      if (visible?.kind !== 'visible-window' || visible.sheetId !== sheet.id)
         throw new Error('Wait for the selected sheet to load.')
-      }
-      const row = selection.range.rowStart
-      const col = selection.range.colStart
       if (
         set(resolveContentMutationAtom, {
           kind: input.mode === 'formats' ? 'set-format-range' : 'paste-range',
@@ -192,7 +206,7 @@ export const runSystemClipboardAtom = atom(
           requestId,
           row,
           col,
-          ...data,
+          ...pasteData,
           mode: input.mode ?? 'all',
           ...(input.arithmetic ? { arithmetic: input.arithmetic } : {}),
           transpose: input.transpose ?? false,

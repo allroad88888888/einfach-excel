@@ -1,5 +1,28 @@
 # @einfach-excel/excel-wasm
 
+## 0.4.0
+
+### Minor Changes
+
+- 88501e1: Add `createWorkbookApi(store)` for explicit worksheet/range operations, navigation, editing,
+  native history, before-change cancellation, and interaction subscriptions. Preserve native
+  commit outcomes, worksheet identities, navigation, and unrelated geometry during API updates.
+
+  Add stable ribbon item visibility controls, configurable row/column header dimensions,
+  and clipped Canvas cell painting hooks to the React spreadsheet.
+
+  Add host highlights, pixel visibility queries, formula dialog controls, and nested draw/calculation
+  suspension. Add native rich text runs with history and content movement, a segment editor,
+  DOM/Canvas rendering, and native-file/XLSX round trips.
+
+  Keep plain cell text on the direct rendering path and reserve a bounded six-screen
+  vertical projection buffer so coalesced wheel input does not outrun painted cells.
+
+### Patch Changes
+
+- 7f703a7: Add zero-copy binary columnar bulk install (`bulk_install_columnar` / `EEC1` v1) with sorted row-major `BulkSheetStorage`, deduplicated `Arc<str>` string tables, Transferable worker RPC support, and `RustWorkbookDefinition.createColumnarImport()`. Fix `WorkbookLoader::flush` formula map pre-allocation to count formulas only.
+- f3b412a: Close host integration and Vue spreadsheet gaps: add unified `beforeBeginEdit`, async/serialized `beforeSheetSwitch`, normalized `beforeChange` targets, async/cell-transforming `beforePaste`, runtime `api.protection`, and bounded per-cell before/after `WorkbookChangeEvent` diffs with compact ranges in Rust/WASM (`MergeChange` and `CellShiftChange` included). Complete `vue-excel` native validation UI (`ValidationInputMessage`, `CellValidationList`, `ValidationErrorAlert`), `FillHandle`, header/cell pointer events with merged-cell rects, target-accurate nested custom context menus, `ui.sheetAdd`, and `FrozenGrid` resize resilience.
+
 ## 0.2.0
 
 ### Minor Changes

@@ -176,25 +176,44 @@ describe('C01: beforeBeginEdit hook', () => {
     expect(s2.getter(editingSessionAtom).source).toBeNull()
   })
 
-  test('blocks editing immediately when hostControlsAtom.readOnly is true', async () => {
+  test('allows starting an edit session under readOnly unless beforeBeginEdit vetoes', async () => {
     const { store } = await setup()
-    const hook = vi.fn(() => true)
-    store.setter(configureWorkbookHooksAtom, { beforeBeginEdit: hook })
+    const allow = vi.fn(() => true)
+    store.setter(configureWorkbookHooksAtom, { beforeBeginEdit: allow })
     store.setter(hostControlsBackingAtom, {
       readOnly: true,
       busy: false,
       allowSheetStructure: true,
     })
 
+    // React keeps cell/formula editors open under host readOnly to show commit feedback.
     expect(
       store.setter(startCellEditingFromProjectionAtom, {
         sheetId: 's1',
         cell: { row: 0, col: 0 },
         trigger: 'dblclick',
       }),
+    ).toBe(true)
+    expect(allow).toHaveBeenCalledTimes(1)
+    expect(store.getter(editingSessionAtom).source).not.toBeNull()
+
+    const { store: vetoStore } = await setup()
+    const veto = vi.fn(() => false)
+    vetoStore.setter(configureWorkbookHooksAtom, { beforeBeginEdit: veto })
+    vetoStore.setter(hostControlsBackingAtom, {
+      readOnly: true,
+      busy: false,
+      allowSheetStructure: true,
+    })
+    expect(
+      vetoStore.setter(startCellEditingFromProjectionAtom, {
+        sheetId: 's1',
+        cell: { row: 0, col: 0 },
+        trigger: 'dblclick',
+      }),
     ).toBe(false)
-    expect(hook).not.toHaveBeenCalled()
-    expect(store.getter(editingSessionAtom).source).toBeNull()
+    expect(veto).toHaveBeenCalledTimes(1)
+    expect(vetoStore.getter(editingSessionAtom).source).toBeNull()
   })
 
   test('bypasses beforeBeginEdit for native validation dropdown selection', async () => {

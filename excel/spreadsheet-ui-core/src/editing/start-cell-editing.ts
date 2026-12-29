@@ -25,7 +25,6 @@ import { sheetProtectionAtom } from '../protection/source-atoms'
 import { isCoordUnlocked } from '../protection/range-coverage'
 import { splitPaneProjectionsAtom } from '../viewport/split-window-state'
 import { clearLockedEditFeedbackForCellAtom, reportLockedEditFeedbackAtom } from './locked-edit-feedback'
-import { hostControlsAtom } from '../host/state'
 import {
   presentationHooksAtom,
   workbookHooksAtom,
@@ -80,7 +79,6 @@ function startFromProjection(
   set: Setter,
   input: StartCellEditingFromProjectionInput,
 ): boolean {
-  if (get(hostControlsAtom).readOnly) return false
   const session = get(editingSessionAtom)
   // 新编辑不能覆盖未保存的草稿；拒绝后再次双击应回到原格供修正或取消。
   if (session.source !== null) {

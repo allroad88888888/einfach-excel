@@ -80,10 +80,10 @@ check:docs、check:presentation、lint:check、typecheck:mainline、`vitest run 
 | `excel/spreadsheet-ui-styles` | 维护中 | 跨框架表格视觉样式 |
 | `excel/excel-core-ts` | 参照实现 | TS parity 参照，**不接入** React 运行时 |
 | `excel/rust/core` | 维护中 | Rust atom store（TS core 的孪生实现） |
-| `excel/vue-excel` | 独立实验 | 不参与主线门禁 |
+| `excel/vue-excel` | 主线 | 可嵌入的 Vue 3 工作簿组件包（Rust/WASM Canvas + Shadow DOM），接入 CI 校验并随主线发布 |
 | `excel/solid-excel`、`excel/excel-site` | **已暂停** | 仅留源码考古；不进默认构建/测试/CI/发布，也不是 React 改动的兼容目标 |
 
-依赖方向：`react-excel → react-cells / canvas-cells → spreadsheet-ui-core`；`canvas-cells → canvas`；`plugins/* → react-excel / spreadsheet-ui-core 根入口`（单向）。
+依赖方向：`react-excel → react-cells / canvas-cells → spreadsheet-ui-core`；`vue-excel → canvas-cells → spreadsheet-ui-core`；`canvas-cells → canvas`；`plugins/* → react-excel / spreadsheet-ui-core 根入口`（单向）。
 
 ## Architecture
 

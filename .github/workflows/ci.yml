@@ -61,6 +61,12 @@ jobs:
       - name: Build full WASM for native catalog tests
         run: npm run build:wasm:full -w @einfach-excel/excel-wasm
       - run: npm test
+      - name: Vue package typecheck, build, and tests
+        run: |
+          pnpm --filter @einfach-excel/vue-excel typecheck
+          pnpm --filter @einfach-excel/vue-excel build:lib
+          pnpm --filter @einfach-excel/vue-excel verify:package-artifact
+          pnpm --filter @einfach-excel/vue-excel test
       - uses: actions/setup-node@v4
         if: matrix.node-version == '22.19.0'
         with:

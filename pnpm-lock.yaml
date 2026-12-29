@@ -1685,7 +1685,7 @@ packages:
       solid-js: 1.9.12
 
   '@einfach/vue@0.1.0':
-    resolution: {integrity: sha512-23nvSjoIWD0+LXmjtx7LveqfPcqO4ts5xX3u8nhQ8W2nQCUt6KKVRLCKGvahn85KGvA4EVBXAtkPyaqgBDSqQA==}
+    resolution: {integrity: sha512-o0VQLR6sMojKlKBy4pk/iqKDHJX+5JOYxOWEtWdzBSi7krdlq4MSuxT9G63PR949FLe/S8ANYWo6V+cJ1DO5hg==}
     engines: {node: '>=14.18.0'}
     peerDependencies:
       vue: ^3.3.0

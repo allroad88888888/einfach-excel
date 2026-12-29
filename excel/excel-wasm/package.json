@@ -1,6 +1,6 @@
 {
   "name": "@einfach-excel/excel-wasm",
-  "version": "0.3.2",
+  "version": "0.4.0",
   "description": "Prebuilt WASM formula engine for the einfach spreadsheet stack (lite and full variants)",
   "type": "module",
   "main": "./lite/einfach_wasm.js",

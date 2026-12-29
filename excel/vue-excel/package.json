@@ -1,6 +1,6 @@
 {
   "name": "@einfach-excel/vue-excel",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "private": false,
   "description": "Vue 3 workbook product powered by the Einfach Rust/WASM engine",
   "type": "module",
